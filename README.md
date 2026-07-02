@@ -14,3 +14,8 @@ Enhanced the support dashboard interface and improved the support management exp
 * Refined support management workflows
 * Improved responsiveness and UI consistency
 * Updated dashboard components for better user experience
+=======
+  Run `pnpm i` to install the dependencies.
+
+  Run `pnpm run dev` to start the development server.
+  

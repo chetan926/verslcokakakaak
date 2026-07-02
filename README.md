@@ -1,21 +1,53 @@
 ## Summary
 
-Enhanced the support dashboard interface and improved the support management experience.
+Enhanced the frontend of the Assessment Integrity Platform by improving the overall user interface, navigation, responsiveness, and user experience across the application.
 
 ## Files Updated
 
-* SupportDashboardView.tsx
-* Related support dashboard components and files
+* Frontend pages and layouts
+* Dashboard components
+* UI components
+* Navigation components
+* Shared components
+* Styling and responsive layouts
 
 ## Changes
 
-* Improved support dashboard layout
-* Enhanced navigation and usability
-* Refined support management workflows
-* Improved responsiveness and UI consistency
-* Updated dashboard components for better user experience
-=======
-  Run `pnpm i` to install the dependencies.
+* Improved overall frontend design and user experience.
+* Enhanced dashboard layouts and responsiveness.
+* Updated navigation for smoother user interaction.
+* Refined UI consistency across all pages.
+* Improved reusable frontend components.
+* Enhanced forms, tables, cards, and modal dialogs.
+* Optimized responsive design for desktop, tablet, and mobile devices.
+* Improved loading states, empty states, and error handling.
+* Enhanced animations and transitions for a modern user experience.
+* Updated frontend structure for better maintainability and scalability.
 
-  Run `pnpm run dev` to start the development server.
-  
+---
+
+### Getting Started
+
+Run the following commands to start the frontend:
+
+```bash
+pnpm install
+```
+
+or
+
+```bash
+pnpm i
+```
+
+Start the development server:
+
+```bash
+pnpm run dev
+```
+
+The frontend will be available at:
+
+```text
+http://localhost:5173
+```

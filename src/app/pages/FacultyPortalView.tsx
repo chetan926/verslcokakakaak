@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { motion } from "motion/react";
 import {
   BookOpen,
   LayoutDashboard,
@@ -19,7 +20,8 @@ import {
   Eye,
   Camera,
   Play,
-  Check
+  Check,
+  MessageSquare,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -34,9 +36,14 @@ import {
   Cell,
   LineChart,
   Line,
-  CartesianGrid
+  CartesianGrid,
+  AreaChart,
+  Area
 } from "recharts";
 import imgAssessmentIntegrityLogo from "../../imports/LoginPortalIntegrityOs/assessment_integrity_logo.png";
+import { NotificationCenter } from "../components/NotificationCenter";
+import { FacultyMessagingView } from "./FacultyMessagingView";
+import { io } from "socket.io-client";
 
 interface FacultyPortalViewProps {
   user: any;
@@ -69,6 +76,18 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
   const [shieldGaze, setShieldGaze] = useState(true);
   const [shieldTab, setShieldTab] = useState(true);
   const [shieldBehavior, setShieldBehavior] = useState(false);
+
+  // Resume & Attempt controls states
+  const [shieldAllowResume, setShieldAllowResume] = useState(true);
+  const [shieldMaxResumeCount, setShieldMaxResumeCount] = useState("3");
+  const [shieldResumeTimeWindow, setShieldResumeTimeWindow] = useState("15");
+  const [shieldResumeAfterDisconnect, setShieldResumeAfterDisconnect] = useState(true);
+  const [shieldResumeAfterCrash, setShieldResumeAfterCrash] = useState(true);
+  const [shieldResumeAfterLogout, setShieldResumeAfterLogout] = useState(false);
+  const [shieldRetakeAllowed, setShieldRetakeAllowed] = useState(false);
+  const [shieldRetakeDate, setShieldRetakeDate] = useState("");
+  const [shieldAttemptLock, setShieldAttemptLock] = useState(false);
+  const [shieldLateSubmission, setShieldLateSubmission] = useState(false);
 
   // Active proctoring selection
   const [proctorId, setProctorId] = useState<string | null>(null);
@@ -132,6 +151,27 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
     const interval = setInterval(poll, 3000);
     return () => clearInterval(interval);
   }, [activeTab, proctorId, user.id]);
+
+  // Listen for real-time WebSocket proctor updates
+  useEffect(() => {
+    const socket = io();
+
+    socket.on("attempt-update", (updatedAttempt: any) => {
+      setProctorAttempts((prev) => {
+        const idx = prev.findIndex((att) => att.id === updatedAttempt.id);
+        if (idx !== -1) {
+          const next = [...prev];
+          next[idx] = { ...next[idx], ...updatedAttempt };
+          return next;
+        }
+        return prev;
+      });
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   // Fetch attempts for evaluation
   useEffect(() => {
@@ -215,6 +255,16 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
         gazeTracking: shieldGaze,
         tabSwitchDetection: shieldTab,
         behavioralAnalysis: shieldBehavior,
+        allowResume: shieldAllowResume,
+        maxResumeCount: Number(shieldMaxResumeCount),
+        resumeTimeWindow: Number(shieldResumeTimeWindow),
+        resumeAfterDisconnect: shieldResumeAfterDisconnect,
+        resumeAfterCrash: shieldResumeAfterCrash,
+        resumeAfterLogout: shieldResumeAfterLogout,
+        retakeAllowed: shieldRetakeAllowed,
+        retakeDate: shieldRetakeDate || null,
+        attemptLock: shieldAttemptLock,
+        lateSubmissionAllowed: shieldLateSubmission,
         questions: questions.map((q) => ({
           type: q.type,
           text: q.text,
@@ -488,6 +538,7 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
           <nav className="px-3 space-y-1">
             {[
               { name: "Overview", icon: LayoutDashboard },
+              { name: "Messages", icon: MessageSquare },
               { name: "Assessment Builder", icon: PlusCircle },
               { name: "Proctoring", icon: Video },
               { name: "Evaluation Queue", icon: FileCheck },
@@ -535,13 +586,17 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-3 border-l border-[#ebdcc9] pl-4">
+            <NotificationCenter />
+            <div 
+              className="flex items-center gap-3 border-l border-[#ebdcc9] pl-4 cursor-pointer group"
+              onClick={() => window.dispatchEvent(new CustomEvent("open-profile-drawer"))}
+            >
               <div className="text-right hidden sm:block">
-                <div className="text-[13.5px] font-bold leading-tight text-[#1a1917]">{user.name}</div>
+                <div className="text-[13.5px] font-bold leading-tight text-[#1a1917] group-hover:text-zinc-600 transition-colors">{user.name}</div>
                 <div className="text-[11px] font-semibold text-[#8e8a80] leading-none mt-0.5">Faculty Administrator</div>
               </div>
-              <div className="w-9 h-9 rounded-full bg-[#1a1917] border border-[#c5af8a] text-white flex items-center justify-center font-bold text-sm">
-                {user.name.charAt(0).toUpperCase()}
+              <div className="w-9 h-9 rounded-full bg-[#1a1917] border border-[#c5af8a] text-white flex items-center justify-center font-bold text-sm group-hover:scale-105 transition-all">
+                {user.name ? user.name.charAt(0).toUpperCase() : "F"}
               </div>
             </div>
           </div>
@@ -576,30 +631,25 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
 
               {/* Stats Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                  <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">Total Assessments</span>
-                  <div className="text-3xl font-extrabold mt-1">{assessments.length}</div>
-                  <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">Exams & Quizzes</span>
-                </div>
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                  <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">Active Exams</span>
-                  <div className="text-3xl font-extrabold mt-1 text-emerald-600">
-                    {assessments.filter((a) => a.published).length}
-                  </div>
-                  <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">Published and open</span>
-                </div>
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                  <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">Draft Exams</span>
-                  <div className="text-3xl font-extrabold mt-1 text-amber-500">
-                    {assessments.filter((a) => !a.published).length}
-                  </div>
-                  <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">In creation phase</span>
-                </div>
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                  <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">University Matches</span>
-                  <div className="text-3xl font-extrabold mt-1 text-[#c5af8a]">SRM AP</div>
-                  <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">Connected with matching students</span>
-                </div>
+                {[
+                  { title: "Total Assessments", value: assessments.length, footer: "Exams & Quizzes" },
+                  { title: "Active Exams", value: assessments.filter((a) => a.published).length, footer: "Published and open", valueColor: "text-emerald-600" },
+                  { title: "Draft Exams", value: assessments.filter((a) => !a.published).length, footer: "In creation phase", valueColor: "text-amber-500" },
+                  { title: "University Matches", value: "SRM AP", footer: "Connected with matching students", valueColor: "text-[#c5af8a]" }
+                ].map((stat, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: i * 0.05 }}
+                    whileHover={{ y: -4, scale: 1.025, boxShadow: "0 10px 20px -5px rgba(142,126,98,0.12), 0 0 0 1px rgba(197, 175, 138, 0.3)", borderColor: "rgba(197, 175, 138, 0.5)" }}
+                    className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm transition-all duration-300"
+                  >
+                    <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">{stat.title}</span>
+                    <div className={`text-3xl font-extrabold mt-1 ${stat.valueColor || "text-zinc-950"}`}>{stat.value}</div>
+                    <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">{stat.footer}</span>
+                  </motion.div>
+                ))}
               </div>
 
               {/* Assessments List Table */}
@@ -919,6 +969,140 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
                       ))}
                     </div>
 
+                    <h3 className="text-base font-bold border-b pb-2 pt-4 flex items-center gap-2">
+                      <Clock className="size-5 text-[#c5af8a]" /> Resume & Attempt Rules
+                    </h3>
+                    <div className="space-y-3.5 pt-2 text-xs">
+                      {/* Allow Resume */}
+                      <div className="flex items-start justify-between gap-3 p-2 border rounded-xl hover:bg-[#FAF6EE]/50 transition">
+                        <div>
+                          <span className="font-bold text-[#1a1917] block">Allow Resume</span>
+                          <span className="text-[10px] text-[#8e8a80] leading-none mt-0.5">Allow candidates to resume exam if disconnected</span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={shieldAllowResume}
+                          onChange={(e) => setShieldAllowResume(e.target.checked)}
+                          className="size-4.5 rounded text-[#1a1917] border-gray-300 focus:ring-[#c5af8a] mt-1 cursor-pointer"
+                        />
+                      </div>
+
+                      {shieldAllowResume && (
+                        <div className="pl-4 space-y-3 border-l-2 border-[#ebdcc9] ml-2">
+                          <div className="flex flex-col gap-1">
+                            <label className="font-bold text-[#6b6760]">Maximum Resume Count</label>
+                            <input
+                              type="number"
+                              value={shieldMaxResumeCount}
+                              onChange={(e) => setShieldMaxResumeCount(e.target.value)}
+                              className="bg-[#FAF6EE] border border-[#ebdcc9]/60 rounded-xl py-1.5 px-3 text-[12px] focus:outline-none"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <label className="font-bold text-[#6b6760]">Resume Time Window (minutes)</label>
+                            <input
+                              type="number"
+                              value={shieldResumeTimeWindow}
+                              onChange={(e) => setShieldResumeTimeWindow(e.target.value)}
+                              className="bg-[#FAF6EE] border border-[#ebdcc9]/60 rounded-xl py-1.5 px-3 text-[12px] focus:outline-none"
+                            />
+                          </div>
+
+                          <div className="flex items-start justify-between gap-3 hover:bg-[#FAF6EE]/30 p-1.5 rounded-lg">
+                            <div>
+                              <span className="font-semibold text-[#1a1917] block">Resume After Disconnect</span>
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={shieldResumeAfterDisconnect}
+                              onChange={(e) => setShieldResumeAfterDisconnect(e.target.checked)}
+                              className="size-4 rounded text-[#1a1917] border-gray-300 mt-1 cursor-pointer"
+                            />
+                          </div>
+
+                          <div className="flex items-start justify-between gap-3 hover:bg-[#FAF6EE]/30 p-1.5 rounded-lg">
+                            <div>
+                              <span className="font-semibold text-[#1a1917] block">Resume After Browser Crash</span>
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={shieldResumeAfterCrash}
+                              onChange={(e) => setShieldResumeAfterCrash(e.target.checked)}
+                              className="size-4 rounded text-[#1a1917] border-gray-300 mt-1 cursor-pointer"
+                            />
+                          </div>
+
+                          <div className="flex items-start justify-between gap-3 hover:bg-[#FAF6EE]/30 p-1.5 rounded-lg">
+                            <div>
+                              <span className="font-semibold text-[#1a1917] block">Resume After Logout</span>
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={shieldResumeAfterLogout}
+                              onChange={(e) => setShieldResumeAfterLogout(e.target.checked)}
+                              className="size-4 rounded text-[#1a1917] border-gray-300 mt-1 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Retake settings */}
+                      <div className="flex items-start justify-between gap-3 p-2 border rounded-xl hover:bg-[#FAF6EE]/50 transition">
+                        <div>
+                          <span className="font-bold text-[#1a1917] block">Retake Allowed</span>
+                          <span className="text-[10px] text-[#8e8a80] leading-none mt-0.5">Allows student to start a new attempt if failed</span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={shieldRetakeAllowed}
+                          onChange={(e) => setShieldRetakeAllowed(e.target.checked)}
+                          className="size-4.5 rounded text-[#1a1917] border-gray-300 focus:ring-[#c5af8a] mt-1 cursor-pointer"
+                        />
+                      </div>
+
+                      {shieldRetakeAllowed && (
+                        <div className="pl-4 space-y-3 border-l-2 border-[#ebdcc9] ml-2">
+                          <div className="flex flex-col gap-1">
+                            <label className="font-bold text-[#6b6760]">Retake Date</label>
+                            <input
+                              type="datetime-local"
+                              value={shieldRetakeDate}
+                              onChange={(e) => setShieldRetakeDate(e.target.value)}
+                              className="bg-[#FAF6EE] border border-[#ebdcc9]/60 rounded-xl py-1.5 px-3 text-[12px] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Attempt Lock */}
+                      <div className="flex items-start justify-between gap-3 p-2 border rounded-xl hover:bg-[#FAF6EE]/50 transition">
+                        <div>
+                          <span className="font-bold text-[#1a1917] block">Attempt Lock</span>
+                          <span className="text-[10px] text-[#8e8a80] leading-none mt-0.5">Instantly lock all active/new exam entries</span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={shieldAttemptLock}
+                          onChange={(e) => setShieldAttemptLock(e.target.checked)}
+                          className="size-4.5 rounded text-[#1a1917] border-gray-300 focus:ring-[#c5af8a] mt-1 cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Late Submission */}
+                      <div className="flex items-start justify-between gap-3 p-2 border rounded-xl hover:bg-[#FAF6EE]/50 transition">
+                        <div>
+                          <span className="font-bold text-[#1a1917] block">Late Submission Allowed</span>
+                          <span className="text-[10px] text-[#8e8a80] leading-none mt-0.5">Allow submissions after availability date ends</span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={shieldLateSubmission}
+                          onChange={(e) => setShieldLateSubmission(e.target.checked)}
+                          className="size-4.5 rounded text-[#1a1917] border-gray-300 focus:ring-[#c5af8a] mt-1 cursor-pointer"
+                        />
+                      </div>
+                    </div>
+
                     <button
                       type="button"
                       onClick={handleCreateAssessment}
@@ -950,7 +1134,7 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
                   className="bg-white border border-[#ebdcc9] rounded-xl py-2 px-4 text-xs font-bold shadow-sm"
                 >
                   <option value="">Select Assessment to Proctor</option>
-                  {assessments.filter(a => a.published).map((a) => (
+                  {assessments.map((a) => (
                     <option key={a.id} value={a.id}>{a.title}</option>
                   ))}
                 </select>
@@ -958,7 +1142,7 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
 
               {!proctorId ? (
                 <div className="bg-white border border-[#ebdcc9] rounded-2xl p-10 text-center text-sm text-[#8e8a80] shadow-sm">
-                  Please select an active published assessment from the dropdown to start live monitoring.
+                  Please select an assessment from the dropdown to start live monitoring.
                 </div>
               ) : proctorAttempts.length === 0 ? (
                 <div className="bg-white border border-[#ebdcc9] rounded-2xl p-10 text-center text-sm text-[#8e8a80] shadow-sm">
@@ -1007,11 +1191,13 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
                           <div className="absolute inset-0 flex items-center justify-center">
                             {att.status === "started" ? (
                               <>
-                                <span className="absolute top-2 left-2 size-2 rounded-full bg-red-600 animate-pulse" />
+                                <span className={`absolute top-2 left-2 size-2 rounded-full ${att.isOnline ? "bg-red-650 animate-pulse" : "bg-zinc-600"}`} />
                                 <span className="absolute top-2 right-2 text-[9px] text-white/50 uppercase font-bold tracking-widest bg-black/45 px-1.5 py-0.5 rounded">Live Stream</span>
                                 <div className="text-center text-white space-y-1">
                                   <Camera className="size-8 text-white/60 mx-auto animate-pulse" />
-                                  <span className="text-[10px] text-white/40 block">Camera Feed Active</span>
+                                  <span className="text-[10px] text-white/40 block">
+                                    {att.isOnline ? "Camera Feed Active" : "Camera Stream Interrupted"}
+                                  </span>
                                 </div>
                               </>
                             ) : (
@@ -1023,11 +1209,74 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
                           </div>
 
                           {/* Visual AI box overlay */}
-                          {att.status === "started" && (
+                          {att.status === "started" && (att.faceStatus === "Detected" || !att.faceStatus) && (
                             <div className="absolute border border-dashed border-emerald-500 rounded px-2 py-0.5 text-[9px] text-emerald-400 font-bold bg-emerald-950/20 top-[30%] left-[20%]">
                               Verified Student • Match: 98%
                             </div>
                           )}
+                          
+                          {att.status === "started" && att.faceStatus && att.faceStatus !== "Detected" && (
+                            <div className="absolute border border-dashed border-red-500 rounded px-2 py-0.5 text-[9px] text-red-400 font-bold bg-red-950/20 top-[30%] left-[20%] animate-pulse">
+                              WARNING: {att.faceStatus}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Live Telemetry HUD inside Card */}
+                        <div className="p-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs border-b border-[#ebdcc9]/40 bg-zinc-50/50">
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Connection Status</span>
+                            <span className={`font-bold flex items-center gap-1 ${att.isOnline ? "text-emerald-600" : "text-rose-600"}`}>
+                              <span className={`size-1.5 rounded-full ${att.isOnline ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
+                              {att.isOnline ? "Online" : "Offline"}
+                            </span>
+                          </div>
+                          
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Current Q</span>
+                            <span className="font-bold text-zinc-800">Q{(att.currentQuestionIndex || 0) + 1}</span>
+                          </div>
+
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Internet Quality</span>
+                            <span className="font-bold text-zinc-700">{att.networkQuality || "Excellent"}</span>
+                          </div>
+
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Ping latency</span>
+                            <span className="font-mono font-semibold text-zinc-600">{att.networkLatency !== undefined ? att.networkLatency : 45} ms</span>
+                          </div>
+
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Face Status</span>
+                            <span className={`font-bold ${att.faceStatus === "Detected" || !att.faceStatus ? "text-emerald-600" : "text-amber-600 animate-pulse"}`}>{att.faceStatus || "Detected"}</span>
+                          </div>
+
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Background Noise</span>
+                            <span className={`font-bold ${att.backgroundNoise === "Quiet" || !att.backgroundNoise ? "text-zinc-600" : "text-amber-600 animate-pulse"}`}>{att.backgroundNoise || "Quiet"}</span>
+                          </div>
+
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Warnings Count</span>
+                            <span className="font-semibold text-amber-600">{(att.violations?.length || 0)}</span>
+                          </div>
+
+                          <div className="flex justify-between items-center">
+                            <span className="text-zinc-500">Resume Count</span>
+                            <span className="font-semibold text-zinc-700">{att.resumeCount || 0}</span>
+                          </div>
+
+                          <div className="flex justify-between items-center col-span-2 border-t border-[#ebdcc9]/50 pt-2">
+                            <span className="text-zinc-505 font-semibold">Remaining Time</span>
+                            <span className="font-mono font-bold text-zinc-800">
+                              {att.timeLeft !== null && att.timeLeft !== undefined ? (
+                                `${Math.floor(att.timeLeft / 60)}m ${att.timeLeft % 60}s`
+                              ) : (
+                                "N/A"
+                              )}
+                            </span>
+                          </div>
                         </div>
 
                         {/* Alert / Violation History Log */}
@@ -1477,26 +1726,25 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
                 <div className="space-y-6">
                   {/* Stats Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                      <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">Total Attempts</span>
-                      <div className="text-3xl font-extrabold mt-1">{analyticsData.totalAttempts}</div>
-                      <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">Completed submissions</span>
-                    </div>
-                    <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                      <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">Average Score</span>
-                      <div className="text-3xl font-extrabold mt-1 text-[#c5af8a]">{analyticsData.averageScore}</div>
-                      <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">Out of maximum points</span>
-                    </div>
-                    <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                      <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">Average Integrity Index</span>
-                      <div className="text-3xl font-extrabold mt-1 text-emerald-600">{analyticsData.averageIntegrity}%</div>
-                      <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">Consistent candidate behavior</span>
-                    </div>
-                    <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm">
-                      <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">Total Violations</span>
-                      <div className="text-3xl font-extrabold mt-1 text-red-500">{analyticsData.totalViolations}</div>
-                      <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">Flagged security alerts</span>
-                    </div>
+                    {[
+                      { title: "Total Attempts", value: analyticsData.totalAttempts, footer: "Completed submissions" },
+                      { title: "Average Score", value: analyticsData.averageScore, footer: "Out of maximum points", valueColor: "text-[#c5af8a]" },
+                      { title: "Average Integrity Index", value: `${analyticsData.averageIntegrity}%`, footer: "Consistent candidate behavior", valueColor: "text-emerald-600" },
+                      { title: "Total Violations", value: analyticsData.totalViolations, footer: "Flagged security alerts", valueColor: "text-red-500" }
+                    ].map((card, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 15 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, delay: i * 0.05 }}
+                        whileHover={{ y: -4, scale: 1.025, boxShadow: "0 10px 20px -5px rgba(142,126,98,0.12), 0 0 0 1px rgba(197, 175, 138, 0.3)", borderColor: "rgba(197, 175, 138, 0.5)" }}
+                        className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-sm transition-all duration-300"
+                      >
+                        <span className="text-[11px] font-bold text-[#8e8a80] uppercase tracking-wider">{card.title}</span>
+                        <div className={`text-3xl font-extrabold mt-1 ${card.valueColor || "text-zinc-950"}`}>{card.value}</div>
+                        <span className="text-[11.5px] text-[#6b6760] mt-1.5 block">{card.footer}</span>
+                      </motion.div>
+                    ))}
                   </div>
 
                   {/* Graphs Row */}
@@ -1506,12 +1754,30 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
                       <h3 className="text-sm font-bold mb-4">Score Distribution Profile</h3>
                       <div className="h-64">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={analyticsData.scoreDistribution}>
+                          <AreaChart data={analyticsData.scoreDistribution}>
+                            <defs>
+                              <linearGradient id="scoreColor" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#c5af8a" stopOpacity={0.4}/>
+                                <stop offset="95%" stopColor="#c5af8a" stopOpacity={0.0}/>
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ebdcc9" opacity={0.3} />
                             <XAxis dataKey="range" fontSize={11} stroke="#8e8a80" />
                             <YAxis fontSize={11} stroke="#8e8a80" />
-                            <Tooltip cursor={{ fill: "#FAF6EE", opacity: 0.5 }} />
-                            <Bar dataKey="count" fill="#c5af8a" radius={[4, 4, 0, 0]} />
-                          </BarChart>
+                            <Tooltip 
+                              contentStyle={{
+                                backgroundColor: "#ffffff",
+                                borderColor: "#ebdcc9",
+                                borderRadius: "12px",
+                                boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.05)",
+                                fontSize: "11px",
+                                fontFamily: "Inter, sans-serif"
+                              }}
+                              itemStyle={{ color: "#1a1917" }}
+                              labelStyle={{ fontWeight: "bold", color: "#8e8a80" }}
+                            />
+                            <Area type="monotone" dataKey="count" stroke="#c5af8a" strokeWidth={2} fillOpacity={1} fill="url(#scoreColor)" />
+                          </AreaChart>
                         </ResponsiveContainer>
                       </div>
                     </div>
@@ -1694,6 +1960,11 @@ export default function FacultyPortalView({ user, session, handleLogout }: Facul
                 </div>
               )}
             </div>
+          )}
+
+          {/* TAB 7: MESSAGES */}
+          {activeTab === "Messages" && (
+            <FacultyMessagingView />
           )}
         </main>
       </div>

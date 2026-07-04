@@ -24,6 +24,8 @@ interface LoginViewProps {
   parseUserAgent: (ua?: string) => string;
   isAdminPortal?: boolean;
   setIsAdminPortal?: (val: boolean) => void;
+  isFacultyPortal?: boolean;
+  setIsFacultyPortal?: (val: boolean) => void;
   showDomainPopup?: boolean;
   onDismissDomainPopup?: () => void;
 }
@@ -45,6 +47,8 @@ export function LoginView({
   parseUserAgent,
   isAdminPortal,
   setIsAdminPortal,
+  isFacultyPortal = false,
+  setIsFacultyPortal,
   showDomainPopup = false,
   onDismissDomainPopup,
 }: LoginViewProps) {
@@ -71,7 +75,7 @@ export function LoginView({
         </div>
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-xl font-bold leading-[28px] tracking-[-0.4px] text-[#1a1917]">
-            {isAdminPortal ? "Admin Portal Login" : "User Login"}
+            {isAdminPortal ? "Admin Portal Login" : "Student Login"}
           </h3>
           <div>
             {backendStatus === 'online' ? (
@@ -93,7 +97,9 @@ export function LoginView({
           </div>
         </div>
         <p className="text-sm font-normal leading-[21px] text-[#6b6861]">
-          {isAdminPortal ? "Manage the environment settings and system audits." : "Access the environment dashboard."}
+          {isAdminPortal 
+            ? "Manage the environment settings and system audits." 
+            : "Access the examination environment and dashboard."}
         </p>
       </div>
 
@@ -282,7 +288,30 @@ export function LoginView({
               </button>
             </div>
           )}
-          <div>
+          <div className="flex flex-col gap-1 mt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIsFacultyPortal?.(true);
+                window.history.pushState({}, "", "/faculty-login");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+              }}
+              className="font-bold text-[#c5af8a] hover:text-[#1a1917] hover:underline cursor-pointer bg-transparent border-none outline-none text-xs"
+            >
+              Access Faculty Portal Login
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                window.history.pushState({}, "", "/support-login");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+              }}
+              className="font-bold text-[#91764c] hover:text-[#1a1917] hover:underline cursor-pointer bg-transparent border-none outline-none text-xs mt-1"
+            >
+              Access Support Portal Login
+            </button>
+            
             <button
               type="button"
               onClick={() => setIsAdminPortal?.(!isAdminPortal)}

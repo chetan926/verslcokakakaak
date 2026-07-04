@@ -10,15 +10,19 @@ import {
 } from '../components/identity-verification'
 
 interface IdentityVerificationPageProps {
+  user?: any
   onPrevious: () => void
   onSkip: () => void
   onContinue: () => void
+  onRefreshSession?: () => void
 }
 
 export default function IdentityVerificationPage({ 
+  user,
   onPrevious, 
   onSkip, 
-  onContinue 
+  onContinue,
+  onRefreshSession
 }: IdentityVerificationPageProps) {
   return (
     <div className="min-h-screen bg-page-bg flex flex-col font-sans">
@@ -41,7 +45,7 @@ export default function IdentityVerificationPage({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <DocumentUpload />
-            <FaceVerification />
+            <FaceVerification user={user} onVerificationSuccess={onRefreshSession} />
           </div>
 
           <div className="mt-6">
@@ -58,5 +62,5 @@ export default function IdentityVerificationPage({
 
       <IdentityFooter />
     </div>
-  )
+  );
 }

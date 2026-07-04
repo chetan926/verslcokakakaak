@@ -9,9 +9,11 @@ import imgAssessmentIntegrityLogo from "../../../imports/LoginPortalIntegrityOs/
 
 interface RegisterViewProps {
   setView: (view: any) => void;
+  onRegisterSuccess: (email: string, password: string) => void;
+  isFacultyPortal?: boolean;
 }
 
-export function RegisterView({ setView }: RegisterViewProps) {
+export function RegisterView({ setView, onRegisterSuccess, isFacultyPortal = false }: RegisterViewProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,16 +53,29 @@ export function RegisterView({ setView }: RegisterViewProps) {
           email: normalizedEmail,
           password,
           name: name.trim(),
+          role: isFacultyPortal ? "faculty" : "user",
         }),
       });
 
-      const data = await response.json();
+      let data: any = {};
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        console.error("Non-JSON signup response:", text);
+        if (text.includes("<html") || text.includes("<HTML")) {
+          throw new Error(`Server error: HTTP ${response.status}. Please check if the backend server is running.`);
+        }
+        throw new Error(text || `Server error: HTTP ${response.status}`);
+      }
+
       if (!response.ok) {
         throw new Error(data.message || "Failed to create account.");
       }
 
-      toast.success("Account created successfully! You can now log in.");
-      setView("login");
+      toast.success("Account created successfully! Configure institution credentials.");
+      onRegisterSuccess(normalizedEmail, password);
     } catch (err: any) {
       toast.error(err.message || "Registration failed.");
     } finally {
@@ -89,8 +104,12 @@ export function RegisterView({ setView }: RegisterViewProps) {
             IntegrityOS
           </h2>
         </div>
-        <h3 className="text-xl font-bold leading-[28px] tracking-[-0.4px] text-[#1a1917] mb-1">Create Account</h3>
-        <p className="text-sm font-normal leading-[21px] text-[#6b6861]">Register to access the environment dashboard.</p>
+        <h3 className="text-xl font-bold leading-[28px] tracking-[-0.4px] text-[#1a1917] mb-1">
+          {isFacultyPortal ? "Create Faculty Account" : "Create Account"}
+        </h3>
+        <p className="text-sm font-normal leading-[21px] text-[#6b6861]">
+          {isFacultyPortal ? "Register to access the faculty dashboard." : "Register to access the examination dashboard."}
+        </p>
       </div>
 
       {/* Form */}
@@ -188,14 +207,6 @@ export function RegisterView({ setView }: RegisterViewProps) {
             <ArrowRight className="size-[13.333px]" />
           </motion.div>
         </motion.button>
-      </div>
-
-      <div className="relative flex items-center">
-        <div className="flex-1 border-t border-[#ebdcc9]/60" />
-        <div className="bg-[#d5c7ab] px-3 py-1 rounded-[4px] mx-3">
-          <p className="text-[10px] font-bold uppercase leading-[14px] tracking-[1px] text-white">OR</p>
-        </div>
-        <div className="flex-1 border-t border-[#ebdcc9]/60" />
       </div>
 
       <div className="text-center text-sm text-[#6b6861]">

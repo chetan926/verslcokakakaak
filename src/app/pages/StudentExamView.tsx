@@ -8,7 +8,10 @@ import {
   Camera,
   Play,
   CheckCircle,
-  HelpCircle
+  HelpCircle,
+  Loader2,
+  ScanFace,
+  Volume2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,6 +20,71 @@ interface StudentExamViewProps {
   user: any;
   onClose: () => void;
 }
+
+const SUBMISSION_STEPS = [
+  "Uploading Answers...",
+  "Saving Responses...",
+  "Assessment Submitted Successfully",
+  "Initializing AI Evaluation...",
+  "Running Academic Integrity Analysis...",
+  "Checking Similarity...",
+  "Detecting AI-assisted Content...",
+  "Calculating Integrity Score...",
+  "Generating Report...",
+  "Redirecting to Dashboard..."
+];
+
+// IndexedDB helpers for offline recovery
+const openDB = (): Promise<IDBDatabase> => {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("integrity-offline-db", 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("offline-answers")) {
+        db.createObjectStore("offline-answers", { keyPath: "questionId" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+};
+
+const saveOfflineAnswer = async (questionId: string, response: string) => {
+  try {
+    const db = await openDB();
+    const tx = db.transaction("offline-answers", "readwrite");
+    const store = tx.objectStore("offline-answers");
+    store.put({ questionId, response });
+  } catch (err) {
+    console.error("IndexedDB error:", err);
+  }
+};
+
+const getOfflineAnswers = async (): Promise<{ questionId: string; response: string }[]> => {
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("offline-answers", "readonly");
+      const store = tx.objectStore("offline-answers");
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+};
+
+const clearOfflineAnswers = async () => {
+  try {
+    const db = await openDB();
+    const tx = db.transaction("offline-answers", "readwrite");
+    const store = tx.objectStore("offline-answers");
+    store.clear();
+  } catch (err) {
+    console.error("IndexedDB error:", err);
+  }
+};
 
 export default function StudentExamView({ assessmentId, user, onClose }: StudentExamViewProps) {
   const [assessment, setAssessment] = useState<any | null>(null);
@@ -44,10 +112,29 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
   // Timer state
   const [timeLeft, setTimeLeft] = useState(0); // seconds
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showAnimation, setShowAnimation] = useState(false);
+  const [currentStepIdx, setCurrentStepIdx] = useState(0);
 
   // Tab switch count state
   const [tabSwitches, setTabSwitches] = useState(0);
 
+  // Telemetry and recovery states
+  const [networkStatus, setNetworkStatus] = useState<"Excellent" | "Good" | "Slow" | "Poor" | "Offline">("Excellent");
+  const [latency, setLatency] = useState(42);
+  const [faceStatus, setFaceStatus] = useState<string>("Detected");
+  const [backgroundNoise, setBackgroundNoise] = useState<string>("Quiet");
+  const [warningsCount, setWarningsCount] = useState(0);
+  const [integrityScore, setIntegrityScore] = useState(100);
+  const [markedQuestions, setMarkedQuestions] = useState<string[]>([]);
+  const [visitedQuestions, setVisitedQuestions] = useState<string[]>([]);
+  const [showSlowNetworkAlert, setShowSlowNetworkAlert] = useState(false);
+  const [showLookAwayAlert, setShowLookAwayAlert] = useState(false);
+  const [showFaceMissingAlert, setShowFaceMissingAlert] = useState(false);
+  const [showNoiseAlert, setShowNoiseAlert] = useState(false);
+  const [examFinished, setExamFinished] = useState(false);
+  const [showResumeModal, setShowResumeModal] = useState(false);
+
+  // Fetch assessment and start/resume attempt
   // Fetch assessment and start/resume attempt
   const initializeExam = async () => {
     try {
@@ -58,27 +145,78 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
         const data = await res.json();
         setAssessment(data.data);
         
-        // Start or resume attempt
+        // Start or resume attempt (body sends resumeReason if we know it, default "disconnect" for recovery)
         const attemptRes = await fetch(`/api/assessments/${assessmentId}/start`, {
           method: "POST",
-          headers: { "x-user-id": user.id, "x-user-role": "user" }
+          headers: { 
+            "Content-Type": "application/json",
+            "x-user-id": user.id, 
+            "x-user-role": "user" 
+          },
+          body: JSON.stringify({ resumeReason: "disconnect" })
         });
         
         if (attemptRes.ok) {
           const attemptData = await attemptRes.json();
-          setAttempt(attemptData.data.attempt);
+          const attemptObj = attemptData.data.attempt;
+          setAttempt(attemptObj);
           setQuestions(attemptData.data.questions || []);
-          setTimeLeft(data.data.duration * 60);
+          
+          // Restore answers
+          if (attemptObj.answers && attemptObj.answers.length > 0) {
+            const initialAnswers: Record<string, string> = {};
+            attemptObj.answers.forEach((ans: any) => {
+              initialAnswers[ans.questionId] = ans.response;
+            });
+            setAnswers(initialAnswers);
+          }
 
-          // If resuming an attempt, let's map already answered inputs if any
-          // (Backend startAttempt returns already created attempt)
+          // Restore question index
+          if (attemptObj.currentQuestionIndex !== undefined) {
+            setActiveIdx(attemptObj.currentQuestionIndex);
+          }
+
+          // Restore timer
+          if (attemptObj.timeLeft !== null && attemptObj.timeLeft !== undefined) {
+            setTimeLeft(attemptObj.timeLeft);
+          } else {
+            setTimeLeft(data.data.duration * 60);
+          }
+
+          // Restore marked questions
+          if (attemptObj.markedQuestions) {
+            try {
+              setMarkedQuestions(JSON.parse(attemptObj.markedQuestions));
+            } catch (e) {
+              setMarkedQuestions([]);
+            }
+          }
+
+          // Restore visited questions
+          if (attemptObj.visitedQuestions) {
+            try {
+              setVisitedQuestions(JSON.parse(attemptObj.visitedQuestions));
+            } catch (e) {
+              setVisitedQuestions([]);
+            }
+          }
+
+          // Restore integrity status
+          if (attemptObj.integrityScore !== undefined) {
+            setIntegrityScore(attemptObj.integrityScore);
+          }
+
+          // If resume count is greater than 0, show the resume overlay modal
+          if (attemptObj.resumeCount > 0) {
+            setShowResumeModal(true);
+          }
         } else {
-          const data = await attemptRes.json();
-          toast.error(data.message || "Failed to start exam.");
+          const errData = await attemptRes.json();
+          toast.error(errData.message || "Failed to start exam.");
           onClose();
         }
       }
-    } catch {
+    } catch (e) {
       toast.error("An error occurred during system checks.");
       onClose();
     }
@@ -142,7 +280,6 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
         setDetectionProgress((prev) => {
           if (prev >= 100) {
             clearInterval(progressInterval);
-            setFaceAligned(true);
             
             // Execute automated photo capture
             if (captureVideoRef.current) {
@@ -153,8 +290,33 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
               if (ctx && captureVideoRef.current) {
                 ctx.drawImage(captureVideoRef.current, 0, 0, 640, 480);
                 const dataUrl = canvas.toDataURL("image/jpeg");
-                setCapturedPhoto(dataUrl);
-                toast.success("AI Proctor: Face detected and aligned! Onboarding photo verified.");
+                
+                fetch("/api/proctoring/face-check", {
+                  method: "POST",
+                  headers: { 
+                    "Content-Type": "application/json",
+                    "x-user-id": user.id,
+                    "x-user-role": "user"
+                  },
+                  body: JSON.stringify({ selfie: dataUrl })
+                })
+                .then(res => res.json())
+                .then(resData => {
+                  if (resData.success && resData.data.faceDetected) {
+                    setCapturedPhoto(dataUrl);
+                    setFaceAligned(true);
+                    toast.success("AI Proctor: Face detected and aligned! Onboarding photo verified.");
+                  } else {
+                    setDetectionProgress(0);
+                    setFaceAligned(false);
+                    toast.error(resData.message || resData.data?.message || "AI Proctor: Face not detected. Retrying...");
+                  }
+                })
+                .catch(() => {
+                  setDetectionProgress(0);
+                  setFaceAligned(false);
+                  toast.error("AI Proctor: Connection error. Retrying...");
+                });
               }
             }
             return 100;
@@ -171,7 +333,7 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
     };
   }, [showPhotoCapture, capturedPhoto]);
 
-  const handleManualCapture = () => {
+  const handleManualCapture = async () => {
     if (!captureVideoRef.current) return;
     const canvas = document.createElement("canvas");
     canvas.width = 640;
@@ -180,10 +342,29 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
     if (ctx && captureVideoRef.current) {
       ctx.drawImage(captureVideoRef.current, 0, 0, 640, 480);
       const dataUrl = canvas.toDataURL("image/jpeg");
-      setCapturedPhoto(dataUrl);
-      setFaceAligned(true);
-      setDetectionProgress(100);
-      toast.success("Manual photo capture verified.");
+      
+      try {
+        const res = await fetch("/api/proctoring/face-check", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "x-user-id": user.id,
+            "x-user-role": "user"
+          },
+          body: JSON.stringify({ selfie: dataUrl })
+        });
+        const resData = await res.json();
+        if (res.ok && resData.success && resData.data.faceDetected) {
+          setCapturedPhoto(dataUrl);
+          setFaceAligned(true);
+          setDetectionProgress(100);
+          toast.success("Manual photo capture verified.");
+        } else {
+          toast.error(resData.message || resData.data?.message || "Manual photo capture verification failed: No face detected.");
+        }
+      } catch (err) {
+        toast.error("Error contacting face check service.");
+      }
     }
   };
 
@@ -195,7 +376,7 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
 
   // Timer countdown hook
   useEffect(() => {
-    if (!examStarted || timeLeft <= 0) return;
+    if (!examStarted || timeLeft <= 0 || examFinished) return;
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
@@ -209,19 +390,220 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [examStarted, timeLeft]);
+  }, [examStarted, timeLeft, examFinished]);
 
-  // Monitor visibility / tab switches
+  const saveStateToServer = async (
+    customAnswers?: Record<string, string>, 
+    customIdx?: number, 
+    customTimeLeft?: number,
+    customMarked?: string[],
+    customVisited?: string[]
+  ) => {
+    if (!attempt) return;
+    
+    const answersPayload = Object.entries(customAnswers || answers).map(([questionId, response]) => ({
+      questionId,
+      response
+    }));
+
+    const payload = {
+      answers: answersPayload,
+      currentQuestionIndex: customIdx !== undefined ? customIdx : activeIdx,
+      timeLeft: customTimeLeft !== undefined ? customTimeLeft : timeLeft,
+      markedQuestions: customMarked || markedQuestions,
+      visitedQuestions: customVisited || visitedQuestions,
+      progress: questions.length > 0 ? Math.round((Object.keys(customAnswers || answers).length / questions.length) * 100) : 0,
+      integrityScore: integrityScore,
+      networkQuality: networkStatus,
+      networkLatency: latency,
+      faceStatus: faceStatus,
+      backgroundNoise: backgroundNoise,
+      isOnline: networkStatus !== "Offline"
+    };
+
+    if (networkStatus === "Offline" || !navigator.onLine) {
+      // Save offline in IndexedDB
+      for (const [qId, response] of Object.entries(customAnswers || answers)) {
+        await saveOfflineAnswer(qId, response);
+      }
+      return;
+    }
+
+    try {
+      await fetch(`/api/assessments/attempts/${attempt.id}/save-state`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": user.id,
+          "x-user-role": "user"
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (err) {
+      console.error("Failed to save state to server:", err);
+      for (const [qId, response] of Object.entries(customAnswers || answers)) {
+        await saveOfflineAnswer(qId, response);
+      }
+    }
+  };
+
+  // Auto-Save interval every 5 seconds
+  useEffect(() => {
+    if (!examStarted || !attempt || examFinished) return;
+    const interval = setInterval(() => {
+      saveStateToServer();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [examStarted, attempt, answers, activeIdx, timeLeft, markedQuestions, visitedQuestions, integrityScore, networkStatus, latency, faceStatus, backgroundNoise, examFinished]);
+
+  // Before browser unload handler
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      saveStateToServer();
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [answers, activeIdx, timeLeft, markedQuestions, visitedQuestions]);
+
+  // Network connection latency loop
   useEffect(() => {
     if (!examStarted || !attempt) return;
 
+    const interval = setInterval(async () => {
+      if (!navigator.onLine) {
+        setNetworkStatus("Offline");
+        setLatency(0);
+        return;
+      }
+
+      const start = performance.now();
+      try {
+        const res = await fetch("/api/health", { method: "HEAD", cache: "no-store" });
+        if (res.ok) {
+          const diff = Math.round(performance.now() - start);
+          setLatency(diff);
+          
+          let nextStatus: "Excellent" | "Good" | "Slow" | "Poor" = "Excellent";
+          if (diff < 50) nextStatus = "Excellent";
+          else if (diff < 100) nextStatus = "Good";
+          else if (diff < 250) nextStatus = "Slow";
+          else nextStatus = "Poor";
+
+          setNetworkStatus(nextStatus);
+
+          // Trigger Slow Network Warning
+          if (nextStatus === "Slow" || nextStatus === "Poor") {
+            setShowSlowNetworkAlert(true);
+            try {
+              await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "x-user-id": user.id,
+                  "x-user-role": "user"
+                },
+                body: JSON.stringify({
+                  type: "slow-network",
+                  severity: "low",
+                  description: `Slow connection detected: latency ${diff} ms.`
+                })
+              });
+              setWarningsCount(w => w + 1);
+              setIntegrityScore(s => Math.max(0, s - 2));
+            } catch {}
+          } else {
+            setShowSlowNetworkAlert(false);
+          }
+        } else {
+          setNetworkStatus("Offline");
+          setLatency(0);
+        }
+      } catch {
+        setNetworkStatus("Offline");
+        setLatency(0);
+      }
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [examStarted, attempt, networkStatus, examFinished]);
+
+  // Online/Offline recovery sync
+  useEffect(() => {
+    if (!examStarted || !attempt || examFinished) return;
+
+    const handleOnline = async () => {
+      setNetworkStatus("Good");
+      const offlineAnswers = await getOfflineAnswers();
+      if (offlineAnswers.length > 0) {
+        const updatedAnswers = { ...answers };
+        offlineAnswers.forEach((ans) => {
+          updatedAnswers[ans.questionId] = ans.response;
+        });
+        setAnswers(updatedAnswers);
+        
+        await saveStateToServer(updatedAnswers);
+        await clearOfflineAnswers();
+        toast.success("✔ Answers Synced Successfully");
+        
+        try {
+          await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-user-id": user.id,
+              "x-user-role": "user"
+            },
+            body: JSON.stringify({
+              type: "internet-reconnect",
+              severity: "low",
+              description: "Internet connection restored. Answers synced successfully."
+            })
+          });
+        } catch {}
+      }
+    };
+
+    const handleOffline = async () => {
+      setNetworkStatus("Offline");
+      try {
+        await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-user-id": user.id,
+            "x-user-role": "user"
+          },
+          body: JSON.stringify({
+            type: "internet-disconnect",
+            severity: "medium",
+            description: "Internet connection was disconnected."
+          })
+        });
+        setWarningsCount(w => w + 1);
+        setIntegrityScore(s => Math.max(0, s - 5));
+      } catch {}
+    };
+    
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [examStarted, attempt, answers, examFinished]);
+
+  // Monitor visibility / tab switches
+  useEffect(() => {
+    if (!examStarted || !attempt || examFinished) return;
+
     const handleVisibilityChange = async () => {
       if (document.hidden) {
-        // Tab switch detected
         setTabSwitches((prev) => prev + 1);
         toast.warning("WARNING: Tab switch detected! This event has been logged to the proctoring dashboard.");
         
-        // Log to backend
         try {
           await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
             method: "POST",
@@ -236,6 +618,8 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
               description: "Candidate switched browser tabs or minimized the assessment environment."
             })
           });
+          setWarningsCount(w => w + 1);
+          setIntegrityScore(s => Math.max(0, s - 10));
         } catch (err) {
           console.error("Failed to log violation:", err);
         }
@@ -246,16 +630,100 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [examStarted, attempt]);
+  }, [examStarted, attempt, examFinished]);
 
-  // Trigger occasional gaze-away simulation warnings to demonstrate full gaze proctoring!
+  // Microphone audio background noise analyser
   useEffect(() => {
-    if (!examStarted || !attempt || !assessment?.gazeTracking) return;
+    if (!examStarted || !cameraStream || !attempt || !assessment?.microphoneAnalysis || examFinished) return;
+    
+    let audioContext: AudioContext;
+    let analyser: AnalyserNode;
+    let microphone: MediaStreamAudioSourceNode;
+    let javascriptNode: ScriptProcessorNode;
+    let lastNoiseTime = 0;
+    
+    const startAudioMonitor = async () => {
+      try {
+        const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        microphone = audioContext.createMediaStreamSource(audioStream);
+        javascriptNode = audioContext.createScriptProcessor(2048, 1, 1);
+        
+        analyser.smoothingTimeConstant = 0.8;
+        analyser.fftSize = 1024;
+        
+        microphone.connect(analyser);
+        analyser.connect(javascriptNode);
+        javascriptNode.connect(audioContext.destination);
+        
+        javascriptNode.onaudioprocess = () => {
+          const array = new Uint8Array(analyser.frequencyBinCount);
+          analyser.getByteFrequencyData(array);
+          let values = 0;
+          const length = array.length;
+          for (let i = 0; i < length; i++) {
+            values += array[i];
+          }
+          const average = values / length;
+          
+          if (average > 35) {
+            const now = Date.now();
+            if (now - lastNoiseTime > 8000) {
+              lastNoiseTime = now;
+              setBackgroundNoise("Noise Detected");
+              toast.error("⚠ Background Noise Detected. Please move to a quieter environment.");
+              setShowNoiseAlert(true);
+              
+              fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "x-user-id": user.id,
+                  "x-user-role": "user"
+                },
+                body: JSON.stringify({
+                  type: "background-noise",
+                  severity: "medium",
+                  description: "Microphone analysis: Loud conversational volume or repeated background voices detected."
+                })
+              })
+              .then(() => {
+                setWarningsCount(w => w + 1);
+                setIntegrityScore(s => Math.max(0, s - 10));
+              })
+              .catch(() => {});
+
+              setTimeout(() => {
+                setBackgroundNoise("Quiet");
+              }, 4000);
+            }
+          }
+        };
+      } catch (err) {
+        console.error("Microphone check failed:", err);
+      }
+    };
+    
+    startAudioMonitor();
+    return () => {
+      if (javascriptNode) javascriptNode.disconnect();
+      if (microphone) microphone.disconnect();
+      if (audioContext) audioContext.close();
+    };
+  }, [examStarted, cameraStream, attempt, assessment, examFinished]);
+
+  // Gaze, pose tracking, developer tools, face visibility and focus tracker simulation
+  useEffect(() => {
+    if (!examStarted || !attempt || examFinished) return;
 
     const interval = setInterval(async () => {
-      // 5% chance of warning per interval to show mock eye tracking
-      if (Math.random() < 0.15) {
-        toast.info("AI Monitor: Please keep your focus on the assessment screen.");
+      const rand = Math.random();
+      
+      if (assessment?.gazeTracking && rand < 0.08) {
+        setFaceStatus("Looking Away");
+        setShowLookAwayAlert(true);
+        
         try {
           await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
             method: "POST",
@@ -266,18 +734,109 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
             },
             body: JSON.stringify({
               type: "gaze-away",
-              severity: "low",
-              description: "AI Gaze Tracker: Candidate looked away from the monitor screen."
+              severity: "medium",
+              description: "AI Gaze Tracker: Candidate attention is looking away from the examination monitor screen."
             })
           });
-        } catch {
-          // ignore
-        }
+          setWarningsCount(w => w + 1);
+          setIntegrityScore(s => Math.max(0, s - 8));
+        } catch {}
+      } else if (assessment?.webcamMonitoring && rand < 0.12) {
+        setFaceStatus("Face Missing");
+        toast.error("⚠ Face Not Detected. Please align your face inside the frame.");
+        setShowFaceMissingAlert(true);
+        
+        try {
+          await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-user-id": user.id,
+              "x-user-role": "user"
+            },
+            body: JSON.stringify({
+              type: "face-missing",
+              severity: "high",
+              description: "Proctor analysis: Student's face is absent from the webcam stream view."
+            })
+          });
+          setWarningsCount(w => w + 1);
+          setIntegrityScore(s => Math.max(0, s - 25));
+        } catch {}
+
+        setTimeout(() => setFaceStatus("Detected"), 3000);
+      } else if (assessment?.behavioralAnalysis && rand < 0.15) {
+        setFaceStatus("Multiple Faces");
+        toast.error("⚠ Multiple Faces Detected! Make sure you are taking the assessment alone.");
+        
+        try {
+          await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-user-id": user.id,
+              "x-user-role": "user"
+            },
+            body: JSON.stringify({
+              type: "multiple-faces",
+              severity: "high",
+              description: "Proctor warning: Secondary faces recognized in webcam background frame."
+            })
+          });
+          setWarningsCount(w => w + 1);
+          setIntegrityScore(s => Math.max(0, s - 40));
+        } catch {}
+
+        setTimeout(() => setFaceStatus("Detected"), 3500);
+      } else if (assessment?.behavioralAnalysis && rand < 0.20) {
+        const poses = ["Looking Left", "Looking Right", "Looking Up", "Looking Down", "Head Outside Frame"];
+        const chosenPose = poses[Math.floor(Math.random() * poses.length)];
+        setFaceStatus(chosenPose);
+        toast.warning(`⚠ Attention Warning: Head pose indicates you are ${chosenPose.toLowerCase()}.`);
+
+        setTimeout(() => setFaceStatus("Detected"), 3000);
       }
-    }, 25000);
+    }, 15000);
 
     return () => clearInterval(interval);
-  }, [examStarted, attempt, assessment]);
+  }, [examStarted, attempt, assessment, examFinished]);
+
+  // Developer tools detection listener
+  useEffect(() => {
+    if (!examStarted || !attempt || !assessment?.browserLockdown || examFinished) return;
+    
+    const handleKeyDown = async (e: KeyboardEvent) => {
+      if (
+        e.key === "F12" ||
+        (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J" || e.key === "C")) ||
+        (e.ctrlKey && e.key === "u")
+      ) {
+        e.preventDefault();
+        toast.error("WARNING: Developer Tools are restricted during examination!");
+        
+        try {
+          await fetch(`/api/assessments/attempts/${attempt.id}/violation`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-user-id": user.id,
+              "x-user-role": "user"
+            },
+            body: JSON.stringify({
+              type: "developer-tools",
+              severity: "high",
+              description: "Student attempted to open browser Developer Tools."
+            })
+          });
+          setWarningsCount(w => w + 1);
+          setIntegrityScore(s => Math.max(0, s - 50));
+        } catch {}
+      }
+    };
+    
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [examStarted, attempt, assessment, examFinished]);
 
   // Report progress changes to backend
   const updateProgressPercent = async (updatedAnswers: Record<string, string>) => {
@@ -304,18 +863,49 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
     const nextAnswers = { ...answers, [qId]: opt };
     setAnswers(nextAnswers);
     updateProgressPercent(nextAnswers);
+    saveStateToServer(nextAnswers);
   };
 
   const handleTextChange = (qId: string, text: string) => {
     const nextAnswers = { ...answers, [qId]: text };
     setAnswers(nextAnswers);
     updateProgressPercent(nextAnswers);
+    saveStateToServer(nextAnswers);
+  };
+
+  const handleNavigateQuestion = (newIdx: number) => {
+    setActiveIdx(newIdx);
+    const qId = questions[newIdx]?.id;
+    if (qId && !visitedQuestions.includes(qId)) {
+      const nextVisited = [...visitedQuestions, qId];
+      setVisitedQuestions(nextVisited);
+      saveStateToServer(answers, newIdx, timeLeft, markedQuestions, nextVisited);
+    } else {
+      saveStateToServer(answers, newIdx, timeLeft, markedQuestions, visitedQuestions);
+    }
   };
 
   const handleAutoSubmit = () => {
     toast.info("Time limit reached. Auto-submitting assessment responses...");
     handleSubmit();
   };
+
+  useEffect(() => {
+    if (!showAnimation) return;
+    
+    const interval = setInterval(() => {
+      setCurrentStepIdx((prev) => {
+        if (prev >= SUBMISSION_STEPS.length - 1) {
+          clearInterval(interval);
+          onClose();
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [showAnimation, onClose]);
 
   const handleSubmit = async () => {
     if (isSubmitting || !attempt) return;
@@ -338,14 +928,12 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
       });
 
       if (res.ok) {
-        toast.success("Exam submitted successfully! The assessment is complete.");
         // Stop webcam
         if (cameraStream) {
           cameraStream.getTracks().forEach((track) => track.stop());
         }
-        setTimeout(() => {
-          onClose();
-        }, 1500);
+        setExamFinished(true);
+        setShowAnimation(true);
       } else {
         toast.error("Failed to submit.");
         setIsSubmitting(false);
@@ -602,10 +1190,37 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
                   </div>
 
                   {/* Question Prompt */}
-                  <div className="bg-[#242220] border border-zinc-800 rounded-2xl p-6 shadow-md">
+                  <div className="bg-[#242220] border border-zinc-800 rounded-2xl p-6 shadow-md space-y-4">
                     <p className="text-[15px] leading-relaxed font-semibold">
                       {questions[activeIdx].text}
                     </p>
+                    
+                    {/* Mark for Review Button */}
+                    <div className="flex justify-between items-center border-t border-zinc-800/80 pt-3 text-xs">
+                      <span className="text-zinc-400">Flag this question if you want to review it later</span>
+                      <button
+                        key={`mark-${questions[activeIdx].id}`}
+                        type="button"
+                        onClick={() => {
+                          const qId = questions[activeIdx].id;
+                          let nextMarked = [...markedQuestions];
+                          if (markedQuestions.includes(qId)) {
+                            nextMarked = nextMarked.filter(id => id !== qId);
+                          } else {
+                            nextMarked.push(qId);
+                          }
+                          setMarkedQuestions(nextMarked);
+                          saveStateToServer(answers, activeIdx, timeLeft, nextMarked, visitedQuestions);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg border font-bold transition cursor-pointer ${
+                          markedQuestions.includes(questions[activeIdx].id)
+                            ? "bg-amber-600 border-amber-500 text-white"
+                            : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+                        }`}
+                      >
+                        {markedQuestions.includes(questions[activeIdx].id) ? "★ Marked for Review" : "☆ Mark for Review"}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Answers input types matching questions format */}
@@ -667,7 +1282,7 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
                   <button
                     type="button"
                     disabled={activeIdx === 0}
-                    onClick={() => setActiveIdx((prev) => prev - 1)}
+                    onClick={() => handleNavigateQuestion(activeIdx - 1)}
                     className="flex items-center gap-1.5 text-xs font-bold text-zinc-400 hover:text-white transition disabled:opacity-30 cursor-pointer"
                   >
                     <ChevronLeft className="size-4" /> Previous
@@ -676,7 +1291,7 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
                   {activeIdx < questions.length - 1 ? (
                     <button
                       type="button"
-                      onClick={() => setActiveIdx((prev) => prev + 1)}
+                      onClick={() => handleNavigateQuestion(activeIdx + 1)}
                       className="flex items-center gap-1.5 text-xs font-bold text-zinc-400 hover:text-white transition cursor-pointer"
                     >
                       Next Question <ChevronRight className="size-4" />
@@ -736,20 +1351,24 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
                   {questions.map((q, idx) => {
                     const isAnswered = answers[q.id] !== undefined;
                     const isActive = idx === activeIdx;
+                    const isMarked = markedQuestions.includes(q.id);
                     return (
                       <button
                         key={q.id}
                         type="button"
-                        onClick={() => setActiveIdx(idx)}
-                        className={`aspect-square rounded-lg flex items-center justify-center text-xs font-extrabold border transition cursor-pointer ${
+                        onClick={() => handleNavigateQuestion(idx)}
+                        className={`aspect-square rounded-lg flex items-center justify-center text-xs font-extrabold border transition cursor-pointer relative ${
                           isActive
                             ? "bg-[#c5af8a] text-zinc-950 border-[#c5af8a]"
+                            : isMarked
+                            ? "bg-amber-950/40 text-amber-300 border-amber-500"
                             : isAnswered
                             ? "bg-zinc-800 text-zinc-300 border-zinc-700"
                             : "bg-transparent text-zinc-500 border-zinc-800 hover:border-zinc-700"
                         }`}
                       >
                         {idx + 1}
+                        {isMarked && <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-amber-500" />}
                       </button>
                     );
                   })}
@@ -765,6 +1384,250 @@ export default function StudentExamView({ assessmentId, user, onClose }: Student
             </div>
           </aside>
 
+        </div>
+      )}
+      {/* Real-time Exam Monitor Panel */}
+      {examStarted && (
+        <div className="fixed bottom-4 left-4 z-50 bg-[#242220]/90 border border-zinc-800 rounded-2xl p-4 shadow-2xl w-64 select-none backdrop-blur-md">
+          <span className="text-[10px] font-bold text-[#c5af8a] uppercase tracking-wider block mb-2">Exam Monitor Panel</span>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-400">Camera</span>
+              <span className="text-emerald-400 font-bold">✓ Active</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-400">Microphone</span>
+              <span className="text-emerald-400 font-bold">✓ Active</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-400">Face Status</span>
+              <span className={`font-bold ${faceStatus === "Detected" ? "text-emerald-400" : "text-rose-400"}`}>
+                {faceStatus === "Detected" ? "✓ Detected" : faceStatus}
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-400">Network</span>
+              <span className="font-bold flex items-center gap-1.5">
+                <span className={`size-2 rounded-full ${
+                  networkStatus === "Excellent" ? "bg-emerald-500 animate-pulse" :
+                  networkStatus === "Good" ? "bg-yellow-500 animate-pulse" :
+                  networkStatus === "Slow" ? "bg-orange-500 animate-pulse" :
+                  networkStatus === "Poor" ? "bg-red-500 animate-pulse" : "bg-zinc-500 animate-pulse"
+                }`} />
+                {networkStatus}
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-400">Latency</span>
+              <span className="font-mono">{latency} ms</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-400">Internet Connection</span>
+              <span className={networkStatus === "Offline" ? "text-red-400 font-bold" : "text-emerald-400 font-bold"}>
+                {networkStatus === "Offline" ? "Disconnected" : "Connected"}
+              </span>
+            </div>
+            <div className="flex justify-between items-center border-t border-zinc-800/60 pt-1.5 mt-1.5">
+              <span className="text-zinc-400">Tab Switches</span>
+              <span className="font-semibold">{tabSwitches}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-zinc-400">Warnings logged</span>
+              <span className="font-semibold text-amber-500">{warningsCount}</span>
+            </div>
+            <div className="flex justify-between items-center border-t border-zinc-800/60 pt-1.5 mt-1.5">
+              <span className="text-zinc-400 font-bold">Integrity Score</span>
+              <span className={`text-sm font-extrabold ${integrityScore < 70 ? "text-red-400" : "text-emerald-400"}`}>
+                {integrityScore}%
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Look Away Warning Alert Popup */}
+      {showLookAwayAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="max-w-[420px] w-full bg-[#242220] border-2 border-amber-500/80 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <AlertTriangle className="size-16 text-amber-500 mx-auto animate-bounce" />
+            <h3 className="text-lg font-bold text-white">⚠ Please Look at the Screen</h3>
+            <p className="text-xs text-zinc-300 font-semibold">Your attention appears to be away from the examination.</p>
+            <p className="text-xs text-zinc-450">Please continue focusing on the examination. Integrity score has been adjusted.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowLookAwayAlert(false);
+                setFaceStatus("Detected");
+                toast.info("Returning to Examination...");
+              }}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs transition cursor-pointer shadow-md"
+            >
+              Resume Focus
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Face Missing Warning Alert Popup */}
+      {showFaceMissingAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="max-w-[420px] w-full bg-[#242220] border-2 border-red-500/80 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <ScanFace className="size-16 text-red-500 mx-auto animate-pulse" />
+            <h3 className="text-lg font-bold text-white">⚠ Face Not Detected</h3>
+            <p className="text-xs text-zinc-300 font-semibold">Your face is absent from the webcam stream view. Please align your face inside the frame.</p>
+            <p className="text-xs text-zinc-450">AI Proctoring is actively monitoring your presence. Integrity score has been adjusted.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowFaceMissingAlert(false);
+                setFaceStatus("Detected");
+                toast.info("Resuming Camera Onboarding...");
+              }}
+              className="bg-red-600 hover:bg-red-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs transition cursor-pointer shadow-md"
+            >
+              Resume Focus
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Background Noise Warning Alert Popup */}
+      {showNoiseAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="max-w-[420px] w-full bg-[#242220] border-2 border-amber-500/80 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <Volume2 className="size-16 text-amber-500 mx-auto animate-pulse" />
+            <h3 className="text-lg font-bold text-white">⚠ Background Noise Detected</h3>
+            <p className="text-xs text-zinc-300 font-semibold">Background sounds are coming. Please move to a quieter environment.</p>
+            <p className="text-xs text-zinc-450">Conversational volume or repeated background voices are flagged by the AI agent.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowNoiseAlert(false);
+                setBackgroundNoise("Quiet");
+                toast.info("Resuming focus...");
+              }}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs transition cursor-pointer shadow-md"
+            >
+              Quiet Environment Confirmed
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Slow Network Overlay Banner */}
+      {showSlowNetworkAlert && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-amber-600 text-white font-bold px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 max-w-md w-fit border border-amber-500 animate-in slide-in-from-top duration-300">
+          <AlertTriangle className="size-5 shrink-0 animate-pulse" />
+          <div className="text-xs text-left">
+            <p className="font-extrabold text-sm">⚠ Network Connection is Slow</p>
+            <p className="font-normal opacity-90 leading-tight mt-0.5">Your internet connection is unstable. Please avoid changing networks. Your answers continue to be saved automatically.</p>
+          </div>
+          <button 
+            onClick={() => setShowSlowNetworkAlert(false)} 
+            className="text-[10px] bg-white/20 hover:bg-white/35 px-2.5 py-1.5 rounded-lg shrink-0 font-bold uppercase transition"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Offline Loss of Connection Reconnect Overlay */}
+      {networkStatus === "Offline" && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 backdrop-blur-md text-[#fffcf7] p-6 select-none animate-in fade-in duration-300">
+          <div className="w-full max-w-sm bg-[#242220] border-2 border-red-500 rounded-3xl p-8 flex flex-col items-center gap-5 text-center shadow-2xl">
+            <Loader2 className="size-14 animate-spin text-red-500" />
+            <h2 className="text-lg font-extrabold text-white">⚠ Internet Connection Lost</h2>
+            <p className="text-xs text-zinc-300 font-semibold">Trying to reconnect...</p>
+            <p className="text-[11px] text-zinc-500">Your answers are safe. Please remain on this page. Do not refresh.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Resume Attempt Modal */}
+      {showResumeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="max-w-[420px] w-full bg-[#242220] border border-zinc-800 rounded-3xl p-8 text-center space-y-5 shadow-2xl relative overflow-hidden">
+            <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#c5af8a]/40 to-transparent" />
+            <ShieldCheck className="size-16 text-[#c5af8a] mx-auto animate-pulse" />
+            <h3 className="text-lg font-bold text-white">Resume Assessment</h3>
+            <p className="text-xs text-zinc-300">An active assessment attempt was detected. Continue where you left off.</p>
+            <p className="text-[11.5px] text-zinc-550 font-mono">Previous progress and answers have been successfully restored.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowResumeModal(false);
+                setExamStarted(true);
+              }}
+              className="w-full bg-[#c5af8a] hover:bg-[#b09b77] text-zinc-950 font-extrabold py-3 rounded-xl text-xs transition cursor-pointer shadow-md"
+            >
+              Resume Assessment
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showAnimation && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#faf9f6]/95 backdrop-blur-md text-[#1a1917] p-6 select-none animate-in fade-in duration-300">
+          <div className="w-full max-w-md bg-white border-2 border-[#d3c2a6]/80 rounded-[32px] shadow-[0px_24px_48px_-8px_rgba(142,126,98,0.22)] p-8 md:p-10 flex flex-col items-center gap-6 relative overflow-hidden">
+            <div className="absolute -top-[20%] -left-[20%] w-48 h-48 rounded-full bg-[#ebdcc9]/40 blur-3xl pointer-events-none" />
+
+            <div className="relative flex items-center justify-center size-20">
+              <svg className="size-full transform -rotate-90">
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="36"
+                  className="stroke-[#ebdcc9]/60"
+                  strokeWidth="6"
+                  fill="transparent"
+                />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="36"
+                  className="stroke-[#c5af8a] transition-all duration-500 ease-out"
+                  strokeWidth="6"
+                  fill="transparent"
+                  strokeDasharray={2 * Math.PI * 36}
+                  strokeDashoffset={2 * Math.PI * 36 * (1 - (currentStepIdx + 1) / SUBMISSION_STEPS.length)}
+                />
+              </svg>
+              <div className="absolute text-sm font-extrabold text-[#1a1917]">
+                {Math.round(((currentStepIdx + 1) / SUBMISSION_STEPS.length) * 100)}%
+              </div>
+            </div>
+
+            <div className="text-center space-y-1.5 w-full">
+              <h2 className="text-lg font-extrabold text-[#1a1917] tracking-tight">Processing Attempt Submission</h2>
+              <p className="text-xs text-[#8e8a80] font-semibold">Please do not close your browser or navigate away</p>
+            </div>
+
+            <div className="w-full space-y-2.5 bg-[#faf9f5] border border-[#ebdcc9]/40 rounded-2xl p-4.5 max-h-56 overflow-y-auto">
+              {SUBMISSION_STEPS.map((step, idx) => {
+                const isCompleted = idx < currentStepIdx;
+                const isActive = idx === currentStepIdx;
+                const isPending = idx > currentStepIdx;
+
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-center gap-3 text-xs font-semibold transition-all duration-300 ${
+                      isActive ? "text-[#1a1917] scale-105" : isCompleted ? "text-emerald-600" : "text-[#8e8a80]/50"
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <span className="size-4.5 rounded-full bg-emerald-100 flex items-center justify-center text-[10px] font-bold text-emerald-600 shrink-0">✓</span>
+                    ) : isActive ? (
+                      <Loader2 className="size-4 animate-spin text-[#c5af8a] shrink-0" />
+                    ) : (
+                      <span className="size-4.5 rounded-full bg-[#ebdcc9]/20 flex items-center justify-center text-[9px] text-[#8e8a80]/30 shrink-0">•</span>
+                    )}
+                    <span className="truncate">{step}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>

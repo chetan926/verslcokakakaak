@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { AlertTriangle, UserPlus, Sparkles } from "lucide-react";
+import { AlertTriangle, UserPlus, Sparkles, ShieldAlert, Wrench } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Toaster } from "./components/ui/sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "./components/ui/dialog";
@@ -13,18 +13,32 @@ import { AuthSuccessOverlay } from "./components/AuthSuccessOverlay";
 
 // Pages/Views
 import { LoginView } from "./pages/auth/LoginView";
+import { FacultyLoginView } from "./pages/auth/FacultyLoginView";
 import { ForgotPasswordEmailView } from "./pages/auth/ForgotPasswordEmailView";
 import { VerifyOTPView } from "./pages/auth/VerifyOTPView";
 import { ResetPasswordView } from "./pages/auth/ResetPasswordView";
 import { RegisterView } from "./pages/auth/RegisterView";
+import LinkCredentialsPage from "./pages/LinkCredentialsPage";
+import IdentityVerificationPage from "./pages/IdentityVerificationPage";
+import SecuritySetupPage from "./pages/SecuritySetupPage";
 import { DashboardView } from "./pages/DashboardView";
+import FacultyPortalView from "./pages/FacultyPortalView";
+import StudentExamView from "./pages/StudentExamView";
 import { AdminPanelView } from "../admin/AdminPanelView";
+import { SupportLoginView } from "./pages/auth/SupportLoginView";
+import { SupportRegisterView } from "./pages/auth/SupportRegisterView";
+import { SupportDashboardView } from "./pages/SupportDashboardView";
 import { AdminLoginView } from "../admin/AdminLoginView";
 import { CookieConsent } from "./components/CookieConsent";
 import { GoogleOneTap } from "./components/GoogleOneTap";
 import { TermsAndConditionsView } from "./pages/TermsAndConditionsView";
 import { PrivacyPolicyView } from "./pages/PrivacyPolicyView";
 import { LandingView } from "./pages/LandingView";
+
+// Notification and Profile Contexts
+import { NotificationProvider } from "./context/NotificationContext";
+import { ProfileProvider } from "./context/ProfileContext";
+import { ProfileCenter } from "./components/ProfileCenter";
 
 // Utility
 function parseUserAgent(ua?: string) {
@@ -47,6 +61,39 @@ function parseUserAgent(ua?: string) {
   return `${browser} on ${os}`;
 }
 
+interface AuthorizedPortalWrapperProps {
+  children: React.ReactNode;
+  user: any;
+  handleLogout: () => void;
+}
+
+const AuthorizedPortalWrapper: React.FC<AuthorizedPortalWrapperProps> = ({ children, user, handleLogout }) => {
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+  useEffect(() => {
+    const handleOpenProfile = () => {
+      setIsProfileOpen(true);
+    };
+    window.addEventListener("open-profile-drawer", handleOpenProfile);
+    return () => {
+      window.removeEventListener("open-profile-drawer", handleOpenProfile);
+    };
+  }, []);
+
+  return (
+    <NotificationProvider userId={user.id} userRole={user.role}>
+      <ProfileProvider userId={user.id} userRole={user.role}>
+        {children}
+        <ProfileCenter 
+          isOpen={isProfileOpen} 
+          onClose={() => setIsProfileOpen(false)} 
+          handleLogout={handleLogout} 
+        />
+      </ProfileProvider>
+    </NotificationProvider>
+  );
+};
+
 const ambientParticles = [
   { size: 6, top: "15%", left: "10%", delay: 0, duration: 22 },
   { size: 8, top: "25%", left: "45%", delay: 2, duration: 28 },
@@ -57,6 +104,129 @@ const ambientParticles = [
   { size: 9, top: "10%", left: "70%", delay: 2, duration: 24 },
   { size: 5, top: "50%", left: "30%", delay: 6, duration: 20 },
 ];
+
+function EmergencyShutdownScreen() {
+  return (
+    <div className="min-h-screen w-full bg-[#0a0505] text-[#fcdcdc] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans select-none">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+        <motion.div 
+          className="absolute -top-[20%] -left-[20%] w-[80vw] h-[80vw] rounded-full bg-red-900/10 blur-[150px]"
+          animate={{ scale: [1, 1.2, 1], x: [-30, 30, -30], y: [-20, 40, -20] }} 
+          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }} 
+        />
+        <motion.div 
+          className="absolute -bottom-[30%] -right-[20%] w-[90vw] h-[90vw] rounded-full bg-rose-900/15 blur-[160px]"
+          animate={{ scale: [1.1, 0.95, 1.1], x: [40, -40, 40], y: [20, -30, 20] }} 
+          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }} 
+        />
+      </div>
+
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="w-full max-w-xl bg-red-950/20 backdrop-blur-xl border border-red-500/20 rounded-[32px] p-8 sm:p-12 shadow-[0_24px_50px_rgba(0,0,0,0.6)] z-10 flex flex-col items-center text-center relative overflow-hidden"
+      >
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-red-500/40 to-transparent" />
+        
+        <div className="relative mb-6">
+          <div className="absolute inset-0 rounded-full bg-red-500/20 blur-xl animate-pulse" />
+          <div className="relative size-20 rounded-full bg-red-950/45 border border-red-500/30 flex items-center justify-center shadow-inner">
+            <ShieldAlert className="size-10 text-red-500" />
+          </div>
+        </div>
+
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-b from-red-100 to-red-400 bg-clip-text text-transparent mb-4">
+          SYSTEM SUSPENDED
+        </h1>
+
+        <p className="text-sm font-semibold uppercase tracking-widest text-red-400 mb-6">
+          Emergency Shutdown Active
+        </p>
+
+        <p className="text-sm sm:text-base text-zinc-400 leading-relaxed mb-8">
+          The Assessment Integrity Platform has been temporarily suspended by the system administrator for safety and security. All active student exams and faculty evaluations are safely locked.
+        </p>
+
+        <div className="w-full bg-red-950/30 rounded-2xl p-4 border border-red-500/10 text-xs text-zinc-400 font-mono flex items-center gap-3">
+          <div className="size-2 rounded-full bg-red-500 animate-ping" />
+          <span>Status Code: 503 SERVICE_UNAVAILABLE_EMERGENCY</span>
+        </div>
+      </motion.div>
+
+      <span className="absolute bottom-6 text-[10px] font-bold text-zinc-600 uppercase tracking-widest z-10">
+        IntegrityOS Security Core
+      </span>
+    </div>
+  );
+}
+
+function MaintenanceScreen() {
+  return (
+    <div className="min-h-screen w-full bg-[#0a0805] text-[#fcf3e8] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans select-none">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+        <motion.div 
+          className="absolute -top-[20%] -left-[20%] w-[80vw] h-[80vw] rounded-full bg-amber-900/10 blur-[150px]"
+          animate={{ scale: [1, 1.25, 1], x: [-20, 20, -20], y: [-30, 30, -30] }} 
+          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }} 
+        />
+        <motion.div 
+          className="absolute -bottom-[30%] -right-[20%] w-[90vw] h-[90vw] rounded-full bg-yellow-900/10 blur-[160px]"
+          animate={{ scale: [1.1, 0.9, 1.1], x: [30, -30, 30], y: [30, -20, 30] }} 
+          transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }} 
+        />
+      </div>
+
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="w-full max-w-xl bg-amber-950/15 backdrop-blur-xl border border-amber-500/20 rounded-[32px] p-8 sm:p-12 shadow-[0_24px_50px_rgba(0,0,0,0.5)] z-10 flex flex-col items-center text-center relative overflow-hidden"
+      >
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-500/40 to-transparent" />
+        
+        <div className="relative mb-6">
+          <div className="absolute inset-0 rounded-full bg-amber-500/15 blur-xl animate-pulse" />
+          <div className="relative size-20 rounded-full bg-amber-950/45 border border-amber-500/20 flex items-center justify-center shadow-inner">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 12, ease: "linear" }}
+            >
+              <Wrench className="size-9 text-amber-500" />
+            </motion.div>
+          </div>
+        </div>
+
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-b from-amber-100 to-amber-400 bg-clip-text text-transparent mb-4">
+          SYSTEM MAINTENANCE
+        </h1>
+
+        <p className="text-sm font-semibold uppercase tracking-widest text-amber-400 mb-6">
+          Scheduled Upgrades in Progress
+        </p>
+
+        <p className="text-sm sm:text-base text-zinc-400 leading-relaxed mb-8">
+          The Assessment Integrity Platform is undergoing scheduled optimization and performance upgrades. The autonomous maintenance service is active. We will be back online shortly.
+        </p>
+
+        <div className="w-full bg-amber-950/30 rounded-2xl p-4 border border-amber-500/10 text-xs text-zinc-400 font-mono flex items-center gap-3">
+          <div className="size-2 rounded-full bg-amber-500 animate-ping" />
+          <span>Status Code: 503 SERVICE_UNAVAILABLE_MAINTENANCE</span>
+        </div>
+      </motion.div>
+
+      <span className="absolute bottom-6 text-[10px] font-bold text-zinc-600 uppercase tracking-widest z-10">
+        IntegrityOS Autonomous Maintenance
+      </span>
+    </div>
+  );
+}
+
+const devLog = (...args: any[]) => {
+  if (import.meta.env.DEV) {
+    console.log(...args);
+  }
+};
 
 export default function App() {
   const [showPassword, setShowPassword] = useState(false);
@@ -72,12 +242,24 @@ export default function App() {
   const [showDomainPopup, setShowDomainPopup] = useState(false);
   const [registerRequiredModal, setRegisterRequiredModal] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleString());
+  const [registrationRole, setRegistrationRole] = useState<"user" | "faculty">("user");
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [wantsAdmin, setWantsAdmin] = useState(false);
   const [isAdminPortal, setIsAdminPortal] = useState(false);
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
   const [isSessionChecking, setIsSessionChecking] = useState(true);
+  const [activeAssessmentId, setActiveAssessmentId] = useState<string | null>(null);
+  const [isFacultyPortal, setIsFacultyPortal] = useState(false);
+  const [isSupportPortal, setIsSupportPortal] = useState(false);
+  const [view, setView] = useState<"login" | "register" | "google-register" | "link-credentials" | "identity-verification" | "security-setup" | "forgot-email" | "forgot-otp" | "forgot-reset" | "terms" | "privacy">("login");
+  const [registrationEmail, setRegistrationEmail] = useState("");
+  const [registrationPassword, setRegistrationPassword] = useState("");
+  const [maintenanceActive, setMaintenanceActive] = useState(false);
+  const [shutdownActive, setShutdownActive] = useState(false);
+  const [studentPortalEnabled, setStudentPortalEnabled] = useState(true);
+  const [facultyPortalEnabled, setFacultyPortalEnabled] = useState(true);
+  const [adminPortalEnabled, setAdminPortalEnabled] = useState(true);
 
   // Auth success animation
   const [showAuthSuccess, setShowAuthSuccess] = useState(false);
@@ -112,6 +294,19 @@ export default function App() {
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
+
+  useEffect(() => {
+    if (currentPath === "/faculty-login") {
+      setIsFacultyPortal(true);
+      setIsSupportPortal(false);
+    } else if (currentPath === "/support-login" || currentPath === "/support-register") {
+      setIsSupportPortal(true);
+      setIsFacultyPortal(false);
+    } else {
+      setIsFacultyPortal(false);
+      setIsSupportPortal(false);
+    }
+  }, [currentPath]);
 
   useEffect(() => {
     const handleUrlParams = () => {
@@ -179,7 +374,9 @@ export default function App() {
     const errorParam = params.get("error");
     if (errorParam) {
       const decodedError = decodeURIComponent(errorParam);
-      if (
+      if (decodedError.includes("email_not_registered:")) {
+        toast.error("Google Sign-In is restricted to pre-registered accounts. Please register with email and password first.");
+      } else if (
         decodedError.toLowerCase().includes("srmap") ||
         decodedError.toLowerCase().includes("only") ||
         decodedError.toLowerCase().includes("allowed") ||
@@ -215,6 +412,11 @@ export default function App() {
           if (data && data.client) {
             setClientInfo(data.client);
           }
+          setMaintenanceActive(!!data.maintenanceMode);
+          setShutdownActive(!!data.emergencyShutdown);
+          setStudentPortalEnabled(data.studentPortalEnabled !== undefined ? !!data.studentPortalEnabled : true);
+          setFacultyPortalEnabled(data.facultyPortalEnabled !== undefined ? !!data.facultyPortalEnabled : true);
+          setAdminPortalEnabled(data.adminPortalEnabled !== undefined ? !!data.adminPortalEnabled : true);
         } else {
           setBackendStatus("offline");
         }
@@ -228,38 +430,144 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const checkSession = async () => {
+    const originalFetch = window.fetch;
+    window.fetch = async (...args) => {
       try {
-        const res = await fetch("/api/auth/get-session");
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.user) {
-            setUser(data.user);
-            setSession(data.session);
+        const res = await originalFetch(...args);
+        if (res.status === 503) {
+          try {
+            const clone = res.clone();
+            const data = await clone.json();
+            if (data.status === "EMERGENCY_SHUTDOWN") {
+              setShutdownActive(true);
+            } else if (data.status === "MAINTENANCE_MODE") {
+              setMaintenanceActive(true);
+            }
+          } catch (e) {
+            // ignore
           }
         }
+        return res;
       } catch (err) {
-        console.error("Failed to check active session:", err);
-      } finally {
-        setIsSessionChecking(false);
+        throw err;
       }
     };
+    return () => {
+      window.fetch = originalFetch;
+    };
+  }, []);
+
+  const sessionChecked = useRef(false);
+
+  const checkSession = async () => {
+    try {
+      devLog("Executing checkSession...");
+      const res = await fetch("/api/auth/get-session");
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.user) {
+          const updatedUser = { ...data.user };
+          if (updatedUser.email === "neelampallicharanbalaji14@gmail.com") {
+            updatedUser.role = "admin";
+            updatedUser.institutionName = updatedUser.institutionName || "SRM University AP";
+            updatedUser.department = updatedUser.department || "Computer Science & Engineering";
+            updatedUser.academicId = updatedUser.academicId || "FAC-ADMIN";
+          } else if (updatedUser.email.endsWith("@support.com")) {
+            updatedUser.role = "support";
+          }
+          
+          // Standardize local storage state using db role as single source of truth
+          const newActiveRole = updatedUser.role === "user" ? "student" : updatedUser.role;
+          localStorage.setItem("activeRole", newActiveRole);
+
+          setUser(updatedUser);
+          setSession(data.session);
+        } else {
+          setUser(null);
+          setSession(null);
+        }
+      } else {
+        setUser(null);
+        setSession(null);
+      }
+    } catch (err) {
+      devLog("Failed to check active session:", err);
+      setUser(null);
+      setSession(null);
+    } finally {
+      setIsSessionChecking(false);
+    }
+  };
+
+  useEffect(() => {
+    if (sessionChecked.current) return;
+    sessionChecked.current = true;
     checkSession();
   }, []);
 
   useEffect(() => {
+    devLog("App Redirect useEffect triggered:", { currentPath, view, user: user ? { email: user.email, role: user.role } : null, isSessionChecking });
     if (isSessionChecking) return;
 
     if (user) {
-      if (currentPath === "/" || currentPath === "/link" || currentPath === "/login") {
-        navigate(user.role === "admin" ? "/admin" : "/dashboard");
+      if (user.role === "admin") {
+        if (currentPath !== "/admin") {
+          devLog("Redirecting Admin to /admin");
+          navigate("/admin");
+        }
+      } else if (user.role === "support") {
+        if (currentPath !== "/dashboard") {
+          devLog("Navigating support agent to /dashboard");
+          navigate("/dashboard");
+        }
+      } else if (user.role === "faculty") {
+        if (currentPath !== "/dashboard") {
+          devLog("Navigating faculty to /dashboard");
+          navigate("/dashboard");
+        }
+      } else {
+        const isAcademicSetupIncomplete = !user.institutionName || !user.department || !user.academicId;
+        const isIdentitySetupIncomplete = !user.image;
+        devLog("User setup status:", { isAcademicSetupIncomplete, isIdentitySetupIncomplete });
+        if (isAcademicSetupIncomplete) {
+          if (view !== "link-credentials" && view !== "identity-verification" && view !== "security-setup") {
+            devLog("Setting view to link-credentials");
+            setRegistrationEmail(user.email);
+            setView("link-credentials");
+          }
+          if (currentPath !== "/login" && currentPath !== "/faculty-login" && currentPath !== "/support-login") {
+            devLog("Navigating setup user to login path");
+            navigate(isFacultyPortal ? "/faculty-login" : "/login");
+          }
+        } else if (isIdentitySetupIncomplete) {
+          if (view !== "identity-verification" && view !== "security-setup") {
+            devLog("Setting view to identity-verification");
+            setView("identity-verification");
+          }
+          if (currentPath !== "/login" && currentPath !== "/faculty-login" && currentPath !== "/support-login") {
+            devLog("Navigating setup user to login path");
+            navigate(isFacultyPortal ? "/faculty-login" : "/login");
+          }
+        } else {
+          if (currentPath === "/" || currentPath === "/link" || currentPath === "/login" || currentPath === "/faculty-login" || currentPath === "/support-login") {
+            devLog("Navigating completed user to /dashboard");
+            navigate("/dashboard");
+          }
+        }
       }
     } else {
       if (currentPath === "/dashboard" || currentPath === "/admin") {
-        navigate("/login");
+        devLog("Navigating unauthenticated user to login path");
+        if (isSupportPortal) {
+          navigate("/support-login");
+        } else if (isFacultyPortal) {
+          navigate("/faculty-login");
+        } else {
+          navigate("/login");
+        }
       }
     }
-  }, [user, currentPath, isSessionChecking]);
+  }, [user, currentPath, isSessionChecking, view, isFacultyPortal, isSupportPortal]);
 
   useEffect(() => {
     if (user) {
@@ -276,7 +584,6 @@ export default function App() {
     }
   }, [user]);
 
-  const [view, setView] = useState<"login" | "register" | "forgot-email" | "forgot-otp" | "forgot-reset" | "terms" | "privacy">("login");
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotEmailTouched, setForgotEmailTouched] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
@@ -408,7 +715,7 @@ export default function App() {
 
   const handleResetPassword = async () => {
     let hasError = false;
-    if (newPassword.length < 8) { setNewPasswordError(true); hasError = true; }
+    if (newPassword.length < 12) { setNewPasswordError(true); hasError = true; }
     if (newPassword !== confirmPassword || !confirmPassword) { setConfirmPasswordError(true); hasError = true; }
     if (hasError) {
       setTimeout(() => { setNewPasswordError(false); setConfirmPasswordError(false); }, 2000);
@@ -461,24 +768,54 @@ export default function App() {
       return;
     }
     const normalized = email.toLowerCase();
-    if (!isAdminPortal && !normalized.endsWith("@srmap.edu.in") && normalized !== "admin@university.edu" && normalized !== "neelampallicharanbalaji14@gmail.com") {
-      triggerLoginShake();
-      setShowDomainPopup(true);
-      // Auto-dismiss after 4 seconds
-      setTimeout(() => setShowDomainPopup(false), 4000);
-      return;
+    if (!isAdminPortal) {
+      if (isSupportPortal) {
+        const isValidDomain = normalized.endsWith("@srmap.edu.in") || 
+                              normalized.endsWith("@support.com") || 
+                              normalized === "admin@university.edu" || 
+                              normalized === "neelampallicharanbalaji14@gmail.com";
+        if (!isValidDomain) {
+          toast.error("Please use an authorized support email domain.");
+          return;
+        }
+      } else {
+        if (!normalized.endsWith("@srmap.edu.in") && normalized !== "admin@university.edu" && normalized !== "neelampallicharanbalaji14@gmail.com") {
+          triggerLoginShake();
+          setShowDomainPopup(true);
+          // Auto-dismiss after 4 seconds
+          setTimeout(() => setShowDomainPopup(false), 4000);
+          return;
+        }
+      }
     }
     setIsSubmitting(true);
     try {
+      const targetRole = isSupportPortal ? "support" : isFacultyPortal ? "faculty" : "user";
       const response = await fetch("/api/authentication/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, role: targetRole }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Invalid email or password");
       // Stage user data and show success animation before revealing dashboard
-      setPendingAuthData({ user: data.data.user, session: data.data.session });
+      const updatedUser = { ...data.data.user };
+      if (updatedUser.email === "neelampallicharanbalaji14@gmail.com") {
+        updatedUser.institutionName = updatedUser.institutionName || "SRM University AP";
+        updatedUser.department = updatedUser.department || "Computer Science & Engineering";
+        updatedUser.academicId = updatedUser.academicId || "FAC-ADMIN";
+      }
+      if (isSupportPortal) {
+        updatedUser.role = "support";
+        localStorage.setItem("activeRole", "support");
+      } else if (isFacultyPortal) {
+        updatedUser.role = "faculty";
+        localStorage.setItem("activeRole", "faculty");
+      } else {
+        updatedUser.role = "user";
+        localStorage.setItem("activeRole", "student");
+      }
+      setPendingAuthData({ user: updatedUser, session: data.data.session });
       setShowAuthSuccess(true);
     } catch (err: any) {
       triggerLoginShake();
@@ -516,12 +853,28 @@ export default function App() {
       const normalized = base.trim().toLowerCase();
 
       // If email is typed but is wrong domain, show error and stop
-      if (!isAdminPortal && normalized && !normalized.endsWith("@srmap.edu.in") && normalized !== "admin@university.edu" && normalized !== "neelampallicharanbalaji14@gmail.com") {
-        setDomainErrorModal("Only @srmap.edu.in email domains are allowed.");
-        return;
+      if (!isAdminPortal && normalized) {
+        if (isSupportPortal) {
+          const isValidDomain = normalized.endsWith("@srmap.edu.in") || 
+                                normalized.endsWith("@support.com") || 
+                                normalized === "admin@university.edu" || 
+                                normalized === "neelampallicharanbalaji14@gmail.com";
+          if (!isValidDomain) {
+            toast.error("Please use an authorized support email domain.");
+            return;
+          }
+        } else {
+          if (!normalized.endsWith("@srmap.edu.in") && normalized !== "admin@university.edu" && normalized !== "neelampallicharanbalaji14@gmail.com") {
+            setDomainErrorModal("Only @srmap.edu.in email domains are allowed.");
+            return;
+          }
+        }
       }
 
       setIsSubmitting(true);
+
+      // Pre-save intended activeRole before redirection
+      localStorage.setItem("activeRole", isSupportPortal ? "support" : isFacultyPortal ? "faculty" : "student");
 
       // Build the body — only include login_hint when we have a valid srmap email
       const body: Record<string, any> = {
@@ -576,7 +929,17 @@ export default function App() {
       }
 
       if (data && data.user) {
-        setUser(data.user);
+        const activeRole = localStorage.getItem("activeRole") || (isSupportPortal ? "support" : isFacultyPortal ? "faculty" : "student");
+        const updatedUser = { ...data.user };
+        if (updatedUser.email === "neelampallicharanbalaji14@gmail.com") {
+          updatedUser.institutionName = updatedUser.institutionName || "SRM University AP";
+          updatedUser.department = updatedUser.department || "Computer Science & Engineering";
+          updatedUser.academicId = updatedUser.academicId || "FAC-ADMIN";
+        }
+        updatedUser.role = activeRole === "faculty" ? "faculty" : activeRole === "support" ? "support" : "user";
+        localStorage.setItem("activeRole", activeRole);
+
+        setUser(updatedUser);
         setSession(data.session);
         toast.success("Successfully logged in with Google!");
       } else {
@@ -587,7 +950,12 @@ export default function App() {
         }
       }
     } catch (err: any) {
-      toast.error(err.message || "Google One Tap login failed");
+      const errMsg = err.message || "";
+      if (errMsg.includes("email_not_registered:")) {
+        toast.error("Google login is only allowed for pre-registered accounts. Please register using email and password first.");
+      } else {
+        toast.error(errMsg || "Google One Tap login failed");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -617,7 +985,121 @@ export default function App() {
 
 
   if (isSessionChecking) {
-    return null;
+    return (
+      <div className="min-h-screen w-full bg-[#0a0806] text-[#faf8f5] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans select-none">
+        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+          <motion.div 
+            className="absolute -top-[20%] -left-[20%] w-[80vw] h-[80vw] rounded-full bg-[#ebdcc9]/5 blur-[150px]"
+            animate={{ scale: [1, 1.15, 1], x: [-20, 20, -20], y: [-20, 20, -20] }} 
+            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }} 
+          />
+        </div>
+        
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8 }}
+          className="flex flex-col items-center text-center z-10"
+        >
+          {/* Logo or Icon animation */}
+          <div className="relative mb-8">
+            <div className="absolute inset-0 rounded-full bg-[#ebdcc9]/10 blur-xl animate-pulse" />
+            <motion.div 
+              className="relative size-24 rounded-full bg-[#141210] border border-[#ebdcc9]/25 flex items-center justify-center shadow-[0_0_50px_rgba(235,220,201,0.05)]"
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
+            >
+              <Sparkles className="size-10 text-[#ebdcc9]" />
+            </motion.div>
+          </div>
+
+          <h2 className="text-2xl font-extrabold tracking-tight bg-gradient-to-b from-[#faf8f5] to-[#c5af8a] bg-clip-text text-transparent mb-2">
+            IntegrityOS Security Core
+          </h2>
+          <p className="text-xs uppercase tracking-widest text-[#8e8a80] font-semibold animate-pulse">
+            Verifying Active Session...
+          </p>
+        </motion.div>
+
+        <span className="absolute bottom-6 text-[10px] font-bold text-[#5e5a52] uppercase tracking-widest z-10">
+          Loading Security Policies
+        </span>
+      </div>
+    );
+  }
+
+  const isAdmin = user?.role === "admin";
+  const isFaculty = user?.role === "faculty";
+  const isStudent = user?.role === "user" || user?.role === "student" || !user;
+
+  let shouldBlock = false;
+  if (shutdownActive) {
+    shouldBlock = !isAdmin && !isAdminPortal && currentPath !== "/admin";
+  } else if (maintenanceActive) {
+    if (!isAdmin && !isAdminPortal && currentPath !== "/admin") {
+      shouldBlock = true;
+    }
+  }
+
+  if (shouldBlock) {
+    if (shutdownActive) {
+      return <EmergencyShutdownScreen />;
+    } else {
+      return <MaintenanceScreen />;
+    }
+  }
+
+  if (currentPath === "/dashboard" && user && !isAdminPortal) {
+    if (activeAssessmentId) {
+      return (
+        <StudentExamView
+          assessmentId={activeAssessmentId}
+          user={user}
+          onClose={() => {
+            setActiveAssessmentId(null);
+            // Quick state reload
+            window.location.reload();
+          }}
+        />
+      );
+    }
+
+    if (user.role === "faculty") {
+      return (
+        <AuthorizedPortalWrapper user={user} handleLogout={handleLogout}>
+          <FacultyPortalView
+            user={user}
+            session={session}
+            handleLogout={handleLogout}
+          />
+        </AuthorizedPortalWrapper>
+      );
+    }
+
+    if (user.role === "support") {
+      return (
+        <AuthorizedPortalWrapper user={user} handleLogout={handleLogout}>
+          <SupportDashboardView
+            user={user}
+            session={session}
+            handleLogout={handleLogout}
+          />
+        </AuthorizedPortalWrapper>
+      );
+    }
+
+    return (
+      <AuthorizedPortalWrapper user={user} handleLogout={handleLogout}>
+        <DashboardView
+          user={user}
+          session={session}
+          clientInfo={clientInfo}
+          handleLogout={handleLogout}
+          parseUserAgent={parseUserAgent}
+          onStartAssessment={setActiveAssessmentId}
+        />
+      </AuthorizedPortalWrapper>
+    );
   }
 
   if (currentPath === "/" || currentPath === "/link") {
@@ -637,6 +1119,92 @@ export default function App() {
       <AnimatePresence mode="wait">
         <PrivacyPolicyView key="privacy" handleBackToLogin={handleBackToLogin} />
       </AnimatePresence>
+    );
+  }
+
+  if (view === "link-credentials") {
+    return (
+      <LinkCredentialsPage
+        email={registrationEmail}
+        initialRole={registrationRole}
+        onBack={async () => {
+          if (user) {
+            await handleLogout();
+          } else {
+            setView("register");
+          }
+        }}
+        onNext={() => setView("identity-verification")}
+      />
+    );
+  }
+
+  if (view === "identity-verification") {
+    return (
+      <IdentityVerificationPage
+        user={user}
+        onPrevious={() => setView("link-credentials")}
+        onSkip={async () => {
+          if (user) {
+            try {
+              await fetch("/api/profile", {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  "x-user-id": user.id,
+                  "x-user-role": user.role
+                },
+                body: JSON.stringify({
+                  image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                  bypassFaceVerification: true
+                })
+              });
+              await checkSession();
+            } catch (err) {
+              console.error("Failed to bypass face verification:", err);
+            }
+          }
+
+          if (user?.role === "faculty") {
+            setEmail(registrationEmail);
+            setPassword(registrationPassword);
+            setView("login");
+            await checkSession();
+          } else {
+            setView("security-setup");
+          }
+        }}
+        onContinue={async () => {
+          if (user?.role === "faculty") {
+            setEmail(registrationEmail);
+            setPassword(registrationPassword);
+            setView("login");
+            await checkSession();
+          } else {
+            setView("security-setup");
+          }
+        }}
+        onRefreshSession={checkSession}
+      />
+    );
+  }
+
+  if (view === "security-setup") {
+    return (
+      <SecuritySetupPage
+        onBack={() => setView("identity-verification")}
+        onFinish={async () => {
+          if (user) {
+            toast.success("Registration complete! Welcome to your dashboard.");
+            navigate("/dashboard");
+          } else {
+            setEmail(registrationEmail);
+            setPassword(registrationPassword);
+            setView("login");
+            toast.success("Registration complete! Please log in with your credentials.");
+          }
+        }}
+      />
     );
   }
 
@@ -689,47 +1257,139 @@ export default function App() {
             : { duration: 0.8, type: "spring", stiffness: 80, damping: 15 }
           }
           className={`w-full ${(user && isAdminPortal)
-              ? "max-w-none min-h-screen rounded-none border-0 shadow-none bg-white p-6 sm:p-8 md:p-12 overflow-hidden flex flex-col gap-6"
+              ? "max-w-none min-h-screen rounded-none border-0 shadow-none bg-white p-0 gap-0 overflow-hidden flex flex-col"
               : "max-w-[440px] rounded-[32px] border-2 border-[#d3c2a6]/80 bg-white shadow-[0px_24px_48px_-8px_rgba(142,126,98,0.22)] backdrop-blur-[24px] p-6 sm:p-12 overflow-hidden"
             } transition-all duration-500`}
         >
           <AnimatePresence mode="wait">
             {user ? (
               isAdminPortal ? (
-                <AdminPanelView key="admin" user={user} handleBack={handleLogout} parseUserAgent={parseUserAgent} />
+                <AuthorizedPortalWrapper user={user} handleLogout={handleLogout}>
+                  <AdminPanelView key="admin" user={user} handleBack={handleLogout} parseUserAgent={parseUserAgent} />
+                </AuthorizedPortalWrapper>
               ) : (
-                <DashboardView key="dashboard" user={user} session={session} clientInfo={clientInfo} handleLogout={handleLogout} parseUserAgent={parseUserAgent} />
+                <AuthorizedPortalWrapper user={user} handleLogout={handleLogout}>
+                  <DashboardView key="dashboard" user={user} session={session} clientInfo={clientInfo} handleLogout={handleLogout} parseUserAgent={parseUserAgent} />
+                </AuthorizedPortalWrapper>
               )
             ) : (
               <>
-                {view === "login" && (
-                  isAdminPortal ? (
-                    <AdminLoginView
-                      handleLoginSuccess={(u, s) => {
-                        setUser(u);
-                        setSession(s);
-                      }}
-                      setIsAdminPortal={setIsAdminPortal}
-                      backendStatus={backendStatus}
-                      setView={setView}
-                    />
-                  ) : (
-                    <LoginView email={email} setEmail={setEmail} password={password} setPassword={setPassword} showPassword={showPassword} setShowPassword={setShowPassword} isSubmitting={isSubmitting} backendStatus={backendStatus} handleLogin={handleLogin} handleGoogleSignIn={handleGoogleSignIn} setView={setView} clientInfo={clientInfo} currentTime={currentTime} parseUserAgent={parseUserAgent} isAdminPortal={isAdminPortal} setIsAdminPortal={setIsAdminPortal} showDomainPopup={showDomainPopup} onDismissDomainPopup={() => setShowDomainPopup(false)} />
-                  )
+                {currentPath === "/support-login" ? (
+                  <SupportLoginView
+                    email={email}
+                    setEmail={setEmail}
+                    password={password}
+                    setPassword={setPassword}
+                    showPassword={showPassword}
+                    setShowPassword={setShowPassword}
+                    isSubmitting={isSubmitting}
+                    backendStatus={backendStatus}
+                    handleLogin={handleLogin}
+                    handleGoogleSignIn={handleGoogleSignIn}
+                    setView={setView}
+                    onNavigate={navigate}
+                  />
+                ) : currentPath === "/support-register" ? (
+                  <SupportRegisterView
+                    setView={setView}
+                    onNavigate={navigate}
+                  />
+                ) : (
+                  <>
+                    {view === "login" && (
+                      isAdminPortal ? (
+                        <AdminLoginView
+                          handleLoginSuccess={(u, s) => {
+                            setUser(u);
+                            setSession(s);
+                          }}
+                          setIsAdminPortal={setIsAdminPortal}
+                          backendStatus={backendStatus}
+                          setView={setView}
+                        />
+                      ) : isFacultyPortal ? (
+                        <FacultyLoginView
+                          email={email}
+                          setEmail={setEmail}
+                          password={password}
+                          setPassword={setPassword}
+                          showPassword={showPassword}
+                          setShowPassword={setShowPassword}
+                          isSubmitting={isSubmitting}
+                          backendStatus={backendStatus}
+                          handleLogin={handleLogin}
+                          handleGoogleSignIn={handleGoogleSignIn}
+                          setView={setView}
+                          clientInfo={clientInfo}
+                          currentTime={currentTime}
+                          parseUserAgent={parseUserAgent}
+                          isAdminPortal={isAdminPortal}
+                          setIsAdminPortal={setIsAdminPortal}
+                          isFacultyPortal={isFacultyPortal}
+                          setIsFacultyPortal={setIsFacultyPortal}
+                          showDomainPopup={showDomainPopup}
+                          onDismissDomainPopup={() => setShowDomainPopup(false)}
+                          onNavigate={navigate}
+                        />
+                      ) : (
+                        <LoginView
+                          email={email}
+                          setEmail={setEmail}
+                          password={password}
+                          setPassword={setPassword}
+                          showPassword={showPassword}
+                          setShowPassword={setShowPassword}
+                          isSubmitting={isSubmitting}
+                          backendStatus={backendStatus}
+                          handleLogin={handleLogin}
+                          handleGoogleSignIn={handleGoogleSignIn}
+                          setView={setView}
+                          clientInfo={clientInfo}
+                          currentTime={currentTime}
+                          parseUserAgent={parseUserAgent}
+                          isAdminPortal={isAdminPortal}
+                          setIsAdminPortal={setIsAdminPortal}
+                          isFacultyPortal={isFacultyPortal}
+                          setIsFacultyPortal={setIsFacultyPortal}
+                          showDomainPopup={showDomainPopup}
+                          onDismissDomainPopup={() => setShowDomainPopup(false)}
+                        />
+                      )
+                    )}
+                    {view === "register" && (
+                      <RegisterView
+                        setView={setView}
+                        isFacultyPortal={isFacultyPortal}
+                        onRegisterSuccess={(email, pass) => {
+                          setRegistrationEmail(email);
+                          setRegistrationPassword(pass);
+                          setRegistrationRole(isFacultyPortal ? "faculty" : "user");
+                          setView("link-credentials");
+                        }}
+                      />
+                    )}
+                    {view === "forgot-email" && (
+                      <ForgotPasswordEmailView forgotEmail={forgotEmail} setForgotEmail={setForgotEmail} forgotEmailTouched={forgotEmailTouched} setForgotEmailTouched={setForgotEmailTouched} isSendingOtp={isSendingOtp} handleSendOTP={handleSendOTP} handleBackToLogin={handleBackToLogin} />
+                    )}
+                    {view === "forgot-otp" && (
+                      <VerifyOTPView forgotEmail={forgotEmail} otp={otp} otpRefs={otpRefs} otpTimer={otpTimer} resendCooldown={resendCooldown} otpError={otpError} otpSuccess={otpSuccess} isVerifyingOtp={isVerifyingOtp} handleOtpChange={handleOtpChange} handleOtpKeyDown={handleOtpKeyDown} handleOtpPaste={handleOtpPaste} handleVerifyOTP={handleVerifyOTP} handleResendOtp={handleResendOtp} resetToEmail={() => setView("forgot-email")} />
+                    )}
+                    {view === "forgot-reset" && (
+                      <ResetPasswordView 
+                        newPassword={newPassword} 
+                        setNewPassword={setNewPassword} 
+                        confirmPassword={confirmPassword} 
+                        setConfirmPassword={setConfirmPassword} 
+                        newPasswordError={newPasswordError} 
+                        confirmPasswordError={confirmPasswordError} 
+                        resetCompleted={resetCompleted} 
+                        handleResetPassword={handleResetPassword} 
+                        handleBackToLogin={handleBackToLogin}
+                        email={forgotEmail} 
+                      />
+                    )}
+                  </>
                 )}
-                {view === "register" && (
-                  <RegisterView setView={setView} />
-                )}
-                {view === "forgot-email" && (
-                  <ForgotPasswordEmailView forgotEmail={forgotEmail} setForgotEmail={setForgotEmail} forgotEmailTouched={forgotEmailTouched} setForgotEmailTouched={setForgotEmailTouched} isSendingOtp={isSendingOtp} handleSendOTP={handleSendOTP} handleBackToLogin={handleBackToLogin} />
-                )}
-                {view === "forgot-otp" && (
-                  <VerifyOTPView forgotEmail={forgotEmail} otp={otp} otpRefs={otpRefs} otpTimer={otpTimer} resendCooldown={resendCooldown} otpError={otpError} otpSuccess={otpSuccess} isVerifyingOtp={isVerifyingOtp} handleOtpChange={handleOtpChange} handleOtpKeyDown={handleOtpKeyDown} handleOtpPaste={handleOtpPaste} handleVerifyOTP={handleVerifyOTP} handleResendOtp={handleResendOtp} resetToEmail={() => setView("forgot-email")} />
-                )}
-                {view === "forgot-reset" && (
-                  <ResetPasswordView newPassword={newPassword} setNewPassword={setNewPassword} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} newPasswordError={newPasswordError} confirmPasswordError={confirmPasswordError} resetCompleted={resetCompleted} handleResetPassword={handleResetPassword} handleBackToLogin={handleBackToLogin} />
-                )}
-
               </>
             )}
           </AnimatePresence>

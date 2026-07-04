@@ -22,6 +22,7 @@ import {
   Users,
   Send,
   LifeBuoy,
+  MessageSquare,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { toast } from "sonner";
@@ -40,6 +41,11 @@ import {
   Cell,
 } from "recharts";
 import imgAssessmentIntegrityLogo from "../../imports/LoginPortalIntegrityOs/assessment_integrity_logo.png";
+import { ChatbotIcon } from "../components/ChatbotIcon";
+import { NotificationCenter } from "../components/NotificationCenter";
+import { PlagiarismAnalysis } from "../components/PlagiarismAnalysis";
+import { IntegrityReports } from "../components/IntegrityReports";
+import { StudentMessagingView } from "./StudentMessagingView";
 
 interface DashboardViewProps {
   user: any;
@@ -77,6 +83,15 @@ const RADAR_DATA = [
   { subject: "Consistency", A: 92 },
   { subject: "Accuracy", A: 88 },
   { subject: "Participation", A: 80 },
+];
+
+const RADAR_METRICS = [
+  { key: "focus", name: "Focus", val: 90, angle: (0 * Math.PI) / 3 - Math.PI / 2 },
+  { key: "integrity", name: "Integrity", val: 98, angle: (1 * Math.PI) / 3 - Math.PI / 2 },
+  { key: "collaboration", name: "Collaboration", val: 85, angle: (2 * Math.PI) / 3 - Math.PI / 2 },
+  { key: "consistency", name: "Consistency", val: 92, angle: (3 * Math.PI) / 3 - Math.PI / 2 },
+  { key: "accuracy", name: "Accuracy", val: 88, angle: (4 * Math.PI) / 3 - Math.PI / 2 },
+  { key: "participation", name: "Participation", val: 80, angle: (5 * Math.PI) / 3 - Math.PI / 2 },
 ];
 
 // Upcoming countdown helper
@@ -132,7 +147,54 @@ export function DashboardView({
   const [showHistoryFilter, setShowHistoryFilter] = useState(false);
   const [historyFilter, setHistoryFilter] = useState("All Assessments");
   const [expandHistory, setExpandHistory] = useState(false);
+  const [hoveredRadarIdx, setHoveredRadarIdx] = useState<number | null>(null);
   const [dbAssessments, setDbAssessments] = useState<any[]>([]);
+
+  // Dynamic stats calculation based on database assessments and user risk score
+  const totalAssessmentsCount = dbAssessments.length;
+  const completedAssessments = dbAssessments.filter(
+    (a) => a.attemptStatus === "submitted" || a.attemptStatus === "graded"
+  );
+  const completedCount = completedAssessments.length;
+
+  // 1. Integrity Score: average attemptIntegrity of completed attempts, falling back to 100 - user.riskScore
+  let avgIntegrity = 100 - (user?.riskScore || 0);
+  const attemptsWithIntegrity = completedAssessments.filter(
+    (a) => typeof a.attemptIntegrity === "number" && a.attemptIntegrity !== null
+  );
+  if (attemptsWithIntegrity.length > 0) {
+    const sum = attemptsWithIntegrity.reduce((acc, a) => acc + a.attemptIntegrity, 0);
+    avgIntegrity = Math.round(sum / attemptsWithIntegrity.length);
+  }
+  const integrityLabel = avgIntegrity >= 90 ? "Excellent" : avgIntegrity >= 75 ? "Good" : avgIntegrity >= 50 ? "Slow" : "Poor";
+  const integrityColor = avgIntegrity >= 90 ? "text-emerald-600 bg-emerald-50 border-emerald-100" : avgIntegrity >= 75 ? "text-amber-600 bg-amber-50 border-amber-100" : "text-red-600 bg-red-50 border-red-100";
+
+  // 2. Academic GPA: average score of graded attempts relative to a nominal max (we map percentage to 10.0 scale)
+  const gradedAttempts = dbAssessments.filter((a) => a.attemptStatus === "graded");
+  let calculatedGPA = 10.0;
+  if (gradedAttempts.length > 0) {
+    const sum = gradedAttempts.reduce((acc, a) => acc + (a.attemptScore || 0), 0);
+    const avg = sum / gradedAttempts.length;
+    calculatedGPA = Math.min(10.0, Math.max(5.0, Number((5.0 + (avg / 15) * 5.0).toFixed(1))));
+  } else if (totalAssessmentsCount > 0) {
+    calculatedGPA = 9.2; // default active student GPA
+  }
+  const gpaLabel = calculatedGPA >= 9.0 ? "Scholar" : calculatedGPA >= 7.5 ? "Good" : "Average";
+  const gpaColor = calculatedGPA >= 9.0 ? "text-[#c5af8a] bg-[#fffbf2] border-[#ebdcc9]" : "text-zinc-600 bg-zinc-50 border-zinc-200";
+
+  // 3. Attendance Rate: completed assessments / total assessments
+  const attendanceRateVal = totalAssessmentsCount > 0 
+    ? Number(((completedCount / totalAssessmentsCount) * 100).toFixed(1)) 
+    : 100.0;
+  const attendanceLabel = attendanceRateVal >= 90 ? "Consistent" : attendanceRateVal >= 75 ? "Regular" : "Low";
+  const attendanceColor = attendanceRateVal >= 90 ? "text-emerald-600 bg-emerald-50 border-emerald-100" : "text-amber-600 bg-amber-50 border-amber-100";
+
+  // 4. Course Modules Completion: completed / total assessments
+  const completionPercent = totalAssessmentsCount > 0
+    ? Math.round((completedCount / totalAssessmentsCount) * 100)
+    : 0;
+  const completionLabel = completionPercent >= 80 ? "On Track" : completionPercent >= 50 ? "Needs Focus" : "Behind";
+  const completionColor = completionPercent >= 80 ? "text-[#c25f3c] bg-[#fdf6f2] border-[#ebdcc9]" : "text-amber-600 bg-amber-50 border-amber-100";
 
   useEffect(() => {
     const fetchStudentAssessments = async () => {
@@ -258,9 +320,11 @@ export function DashboardView({
 
   const sidebarLinks = [
     { name: "Overview", icon: LayoutDashboard },
+    { name: "Messages", icon: MessageSquare },
     { name: "Live Sessions", icon: Video },
     { name: "Integrity Reports", icon: ShieldAlert },
     { name: "AI Insights", icon: Sparkles },
+    { name: "Plagiarism Analysis", icon: Search },
     { name: "History", icon: History },
     { name: "Support", icon: HelpCircle },
     { name: "Documentation", icon: BookOpen },
@@ -319,7 +383,13 @@ export function DashboardView({
                   type="button"
                   onClick={() => {
                     setActiveTab(link.name);
-                    if (link.name !== "Overview" && link.name !== "Live Sessions" && link.name !== "Support") {
+                    if (
+                      link.name !== "Overview" &&
+                      link.name !== "Live Sessions" &&
+                      link.name !== "Support" &&
+                      link.name !== "Plagiarism Analysis" &&
+                      link.name !== "Integrity Reports"
+                    ) {
                       toast.info(`${link.name} is a demonstration section for this portal.`);
                     }
                   }}
@@ -380,36 +450,39 @@ export function DashboardView({
 
           <div className="flex items-center gap-4 ml-auto">
             {/* Action Buttons */}
-            <button
+            <NotificationCenter />
+            <motion.button
               type="button"
-              onClick={() => toast.info("No new alerts.")}
-              className="p-2 rounded-xl text-[#6b6760] hover:bg-[#FAF6EE] hover:text-[#1a1917] transition-colors relative cursor-pointer"
-            >
-              <Bell className="size-5" />
-              <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-emerald-500" />
-            </button>
-            <button
-              type="button"
-              onClick={() => toast.info("Settings console for this portal is disabled.")}
-              className="p-2 rounded-xl text-[#6b6760] hover:bg-[#FAF6EE] hover:text-[#1a1917] transition-colors cursor-pointer"
+              whileHover={{ scale: 1.05, rotate: 15 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => window.dispatchEvent(new CustomEvent("open-profile-drawer"))}
+              className="p-2 rounded-xl text-[#6b6760] hover:bg-[#FAF6EE] hover:text-[#1a1917] transition-colors cursor-pointer focus:outline-none"
             >
               <Settings className="size-5" />
-            </button>
+            </motion.button>
 
             {/* Profile Avatar Widget */}
-            <div className="flex items-center gap-3 border-l border-[#ebdcc9] pl-4">
+            <motion.div 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex items-center gap-3 border-l border-[#ebdcc9] pl-4 cursor-pointer group select-none"
+              onClick={() => window.dispatchEvent(new CustomEvent("open-profile-drawer"))}
+            >
               <div className="text-right hidden sm:block">
-                <div className="text-[13.5px] font-bold leading-tight text-[#1a1917]">
+                <div className="text-[13.5px] font-bold leading-tight text-[#1a1917] group-hover:text-[#6b6760] transition-colors">
                   {user.name || "Student"}
                 </div>
                 <div className="text-[11px] font-semibold text-[#8e8a80] leading-none mt-0.5">
                   Level 2 Scholar
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-full bg-[#1a1917] border border-[#c5af8a] text-white flex items-center justify-center font-bold text-sm select-none">
+              <motion.div 
+                whileHover={{ rotate: 5 }}
+                className="w-9 h-9 rounded-full bg-[#1a1917] border border-[#c5af8a] text-white flex items-center justify-center font-bold text-sm select-none shadow-sm"
+              >
                 {user.name ? user.name.charAt(0).toUpperCase() : user.email.charAt(0).toUpperCase()}
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           </div>
         </header>
 
@@ -489,82 +562,98 @@ export function DashboardView({
               {/* Top Row Grid of 4 KPI Metric Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {/* Card 1: Integrity Score */}
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between">
+                <motion.div
+                  whileHover={{ y: -5, scale: 1.03, boxShadow: "0 10px 20px -5px rgba(142,126,98,0.12), 0 0 0 1px rgba(197, 175, 138, 0.3)" }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between transition-all duration-300"
+                >
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[12px] font-bold text-[#8e8a80] uppercase tracking-wider">Integrity Score</span>
-                      <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">Excellent</span>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${integrityColor}`}>{integrityLabel}</span>
                     </div>
                     <div className="mt-2.5 flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-[#1a1917]">98</span>
+                      <span className="text-3xl font-extrabold text-[#1a1917]">{avgIntegrity}</span>
                       <span className="text-sm font-medium text-[#8e8a80]">/100</span>
                     </div>
                   </div>
                   <div className="mt-4">
                     <div className="w-full bg-[#FAF6EE] h-1.5 rounded-full overflow-hidden">
-                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: "98%" }} />
+                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${avgIntegrity}%` }} />
                     </div>
-                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">Top 5% of your class cohort</span>
+                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">Calculated from AI Proctoring alerts</span>
                   </div>
-                </div>
+                </motion.div>
 
                 {/* Card 2: Academic GPA */}
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between">
+                <motion.div
+                  whileHover={{ y: -5, scale: 1.03, boxShadow: "0 10px 20px -5px rgba(142,126,98,0.12), 0 0 0 1px rgba(197, 175, 138, 0.3)" }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between transition-all duration-300"
+                >
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[12px] font-bold text-[#8e8a80] uppercase tracking-wider">Academic GPA</span>
-                      <span className="text-[11px] font-bold text-[#c5af8a] bg-[#fffbf2] px-2 py-0.5 rounded-full border border-[#ebdcc9]">Scholar</span>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${gpaColor}`}>{gpaLabel}</span>
                     </div>
                     <div className="mt-2.5 flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-[#1a1917]">3.85</span>
-                      <span className="text-sm font-medium text-[#8e8a80]">/4.0</span>
+                      <span className="text-3xl font-extrabold text-[#1a1917]">{calculatedGPA.toFixed(1)}</span>
+                      <span className="text-sm font-medium text-[#8e8a80]">/10.0</span>
                     </div>
                   </div>
                   <div className="mt-4">
                     <div className="w-full bg-[#FAF6EE] h-1.5 rounded-full overflow-hidden">
-                      <div className="bg-[#c5af8a] h-full rounded-full" style={{ width: "96.2%" }} />
+                      <div className="bg-[#c5af8a] h-full rounded-full" style={{ width: `${calculatedGPA * 10}%` }} />
                     </div>
-                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">Ranked in Top 10% of department</span>
+                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">Derived from graded assessments</span>
                   </div>
-                </div>
+                </motion.div>
 
                 {/* Card 3: Attendance */}
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between">
+                <motion.div
+                  whileHover={{ y: -5, scale: 1.03, boxShadow: "0 10px 20px -5px rgba(142,126,98,0.12), 0 0 0 1px rgba(197, 175, 138, 0.3)" }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between transition-all duration-300"
+                >
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[12px] font-bold text-[#8e8a80] uppercase tracking-wider">Attendance Rate</span>
-                      <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">Consistent</span>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${attendanceColor}`}>{attendanceLabel}</span>
                     </div>
                     <div className="mt-2.5 flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-[#1a1917]">94.2%</span>
+                      <span className="text-3xl font-extrabold text-[#1a1917]">{attendanceRateVal}%</span>
                     </div>
                   </div>
                   <div className="mt-4">
                     <div className="w-full bg-[#FAF6EE] h-1.5 rounded-full overflow-hidden">
-                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: "94.2%" }} />
+                      <div className="bg-emerald-500 h-full rounded-full" style={{ width: `${attendanceRateVal}%` }} />
                     </div>
-                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">28/30 Live session sign-ins</span>
+                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">{completedCount}/{totalAssessmentsCount} Assessments completed</span>
                   </div>
-                </div>
+                </motion.div>
 
                 {/* Card 4: Completion */}
-                <div className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between">
+                <motion.div
+                  whileHover={{ y: -5, scale: 1.03, boxShadow: "0 10px 20px -5px rgba(142,126,98,0.12), 0 0 0 1px rgba(197, 175, 138, 0.3)" }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between transition-all duration-300"
+                >
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[12px] font-bold text-[#8e8a80] uppercase tracking-wider">Course Modules</span>
-                      <span className="text-[11px] font-bold text-[#6b6760] bg-[#FAF6EE] px-2 py-0.5 rounded-full border border-[#ebdcc9]">On Track</span>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${completionColor}`}>{completionLabel}</span>
                     </div>
                     <div className="mt-2.5 flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-[#1a1917]">88%</span>
+                      <span className="text-3xl font-extrabold text-[#1a1917]">{completionPercent}%</span>
                     </div>
                   </div>
                   <div className="mt-4">
                     <div className="w-full bg-[#FAF6EE] h-1.5 rounded-full overflow-hidden">
-                      <div className="bg-amber-500 h-full rounded-full" style={{ width: "88%" }} />
+                      <div className="bg-amber-500 h-full rounded-full" style={{ width: `${completionPercent}%` }} />
                     </div>
-                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">12/14 Core syllabus items complete</span>
+                    <span className="text-[11.5px] text-[#6b6760] mt-2 block">{completedCount}/{totalAssessmentsCount} Modules completed</span>
                   </div>
-                </div>
+                </motion.div>
               </div>
 
               {/* Main workspace layout grid (split 2:1 column structure) */}
@@ -806,23 +895,176 @@ export function DashboardView({
                       <h3 className="text-base font-bold text-[#1a1917]">Radar Profile</h3>
                       <p className="text-xs text-[#8e8a80]">Biometric & behavioral category metrics</p>
                     </div>
-                    <div className="h-56 w-full mt-3 flex items-center justify-center">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <RadarChart cx="50%" cy="50%" outerRadius="75%" data={RADAR_DATA}>
-                          <PolarGrid stroke="#ebdcc9" />
-                          <PolarAngleAxis dataKey="subject" stroke="#8e8a80" fontSize={11} />
-                          <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#ebdcc9" tick={false} />
-                          <Radar
-                            name="Student Metrics"
-                            dataKey="A"
-                            stroke="#c5af8a"
-                            fill="#c5af8a"
-                            fillOpacity={0.25}
-                          />
-                        </RadarChart>
-                      </ResponsiveContainer>
+                    <div className="h-56 w-full mt-3 flex items-center justify-center relative">
+                      <svg className="w-full h-full overflow-visible" viewBox="0 0 300 220">
+                        {/* Concentric hexagons */}
+                        {[20, 40, 60, 80, 100].map((level) => {
+                          const r = (level / 100) * 70;
+                          const points = RADAR_METRICS.map((m) => {
+                            const x = 150 + r * Math.cos(m.angle);
+                            const y = 110 + r * Math.sin(m.angle);
+                            return `${x},${y}`;
+                          }).join(" ");
+                          return (
+                            <polygon
+                              key={level}
+                              points={points}
+                              fill="none"
+                              stroke="#ebdcc9"
+                              strokeWidth="0.75"
+                              strokeDasharray="2 2"
+                              opacity="0.5"
+                            />
+                          );
+                        })}
+
+                        {/* Radial lines */}
+                        {RADAR_METRICS.map((m, idx) => {
+                          const targetX = 150 + 70 * Math.cos(m.angle);
+                          const targetY = 110 + 70 * Math.sin(m.angle);
+                          const isHovered = hoveredRadarIdx === idx;
+                          return (
+                            <line
+                              key={m.key}
+                              x1={150}
+                              y1={110}
+                              x2={targetX}
+                              y2={targetY}
+                              stroke={isHovered ? "#1a1917" : "#ebdcc9"}
+                              strokeWidth={isHovered ? "1.5" : "0.75"}
+                              opacity={hoveredRadarIdx === null ? 0.7 : isHovered ? 1 : 0.3}
+                              className="transition-all duration-200"
+                            />
+                          );
+                        })}
+
+                        {/* Polygon Fill */}
+                        {(() => {
+                          const points = RADAR_METRICS.map((m) => {
+                            const r = (m.val / 100) * 70;
+                            const x = 150 + r * Math.cos(m.angle);
+                            const y = 110 + r * Math.sin(m.angle);
+                            return `${x},${y}`;
+                          }).join(" ");
+                          return (
+                            <polygon
+                              points={points}
+                              fill="rgba(197,175,138,0.22)"
+                              stroke="#c5af8a"
+                              strokeWidth="2"
+                              className="transition-all duration-300 ease-out"
+                            />
+                          );
+                        })()}
+
+                        {/* Data Points and Axis Text Labels */}
+                        {RADAR_METRICS.map((m, idx) => {
+                          const isHovered = hoveredRadarIdx === idx;
+                          const r = (m.val / 100) * 70;
+                          const px = 150 + r * Math.cos(m.angle);
+                          const py = 110 + r * Math.sin(m.angle);
+                          
+                          // Compute label coordinates (with slight offset outward)
+                          const labelRadius = 70 + 16;
+                          const labelX = 150 + labelRadius * Math.cos(m.angle);
+                          const labelY = 110 + labelRadius * Math.sin(m.angle);
+
+                          return (
+                            <g key={m.key}>
+                              {/* Outer circle interactive trigger (for larger hover area) */}
+                              <circle
+                                cx={px}
+                                cy={py}
+                                r="12"
+                                fill="transparent"
+                                className="cursor-pointer"
+                                onMouseEnter={() => setHoveredRadarIdx(idx)}
+                                onMouseLeave={() => setHoveredRadarIdx(null)}
+                              />
+
+                              {/* Visual Point circle */}
+                              <circle
+                                cx={px}
+                                cy={py}
+                                r={isHovered ? 5 : 3}
+                                fill={isHovered ? "#fff" : "#c5af8a"}
+                                stroke="#c5af8a"
+                                strokeWidth={isHovered ? 2.5 : 1.5}
+                                className="cursor-pointer transition-all duration-200"
+                                onMouseEnter={() => setHoveredRadarIdx(idx)}
+                                onMouseLeave={() => setHoveredRadarIdx(null)}
+                              />
+
+                              {/* Axis Text Label */}
+                              <text
+                                x={labelX}
+                                y={labelY + (m.angle > 0 ? 3 : m.angle < 0 && m.angle > -Math.PI ? -3 : 0)}
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                fill={hoveredRadarIdx === null ? "#1a1917" : isHovered ? "#1a1917" : "#8e8a80"}
+                                fontSize={isHovered ? "10" : "9"}
+                                fontWeight={isHovered ? "bold" : "semibold"}
+                                className="cursor-pointer transition-all duration-200 select-none"
+                                onMouseEnter={() => setHoveredRadarIdx(idx)}
+                                onMouseLeave={() => setHoveredRadarIdx(null)}
+                              >
+                                {m.name}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+
+                      {/* Floating Tooltip */}
+                      {hoveredRadarIdx !== null && (() => {
+                        const m = RADAR_METRICS[hoveredRadarIdx];
+                        const r = (m.val / 100) * 70;
+                        const px = 150 + r * Math.cos(m.angle);
+                        const py = 110 + r * Math.sin(m.angle);
+                        return (
+                          <div
+                            className="absolute z-10 bg-white/95 backdrop-blur-md border border-[#ebdcc9] shadow-lg px-2.5 py-1.5 rounded-xl pointer-events-none text-left select-none text-[10px] font-bold text-[#1a1917]"
+                            style={{
+                              left: `${(px / 300) * 100 + 4}%`,
+                              top: `${(py / 220) * 100 - 15}%`,
+                            }}
+                          >
+                            <div className="font-extrabold">{m.name}</div>
+                            <div className="text-[#c5af8a] mt-0.5">{m.val}% Rating</div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
+
+                  {/* Plagiarism Analysis Card */}
+                  <motion.div
+                    whileHover={{ y: -5, scale: 1.03, boxShadow: "0 10px 20px -5px rgba(142,126,98,0.12), 0 0 0 1px rgba(197, 175, 138, 0.3)" }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className="bg-white border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_20px_rgba(142,126,98,0.04)] flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Search className="size-4.5 text-[#c5af8a]" />
+                          <span className="text-[12px] font-bold text-[#8e8a80] uppercase tracking-wider">Integrity Tools</span>
+                        </div>
+                        <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">Ready</span>
+                      </div>
+                      <h3 className="text-base font-bold text-[#1a1917] mt-3">Text Plagiarism Analysis</h3>
+                      <p className="text-xs text-[#8e8a80] mt-1.5 leading-relaxed">
+                        Scan assignments for semantic plagiarism, view matched source chunks, and generate detailed AI summaries.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("Plagiarism Analysis")}
+                      className="w-full mt-5 bg-[#1a1917] text-white hover:bg-black py-2.5 rounded-xl text-xs font-semibold shadow-[0_4px_10px_rgba(26,26,26,0.18)] hover:shadow-[0_6px_16px_rgba(26,26,26,0.24)] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <span>Launch Plagiarism Scanner</span>
+                      <ArrowRight className="size-3.5" />
+                    </button>
+                  </motion.div>
 
                   {/* Integrity Copilot Card */}
                   <div className="bg-[#FAF6EE] border border-[#ebdcc9] rounded-2xl p-5 shadow-[0_4px_16px_rgba(0,0,0,0.01)] flex flex-col justify-between">
@@ -946,7 +1188,7 @@ export function DashboardView({
                       <div className="p-4 border-b border-[#ebdcc9]/40 flex justify-between items-center bg-[#FAF6EE]/30">
                         <div>
                           <span className="text-[10px] font-mono font-bold text-[#8e8a80]">{activeSupportTicket.referenceNumber}</span>
-                          <h3 className="text-sm font-bold text-[#1a1917]">Support Assistant Chat</h3>
+                          <h3 className="text-sm font-bold text-[#1a1917]">Integrity Assistant Chat</h3>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border capitalize ${
@@ -954,7 +1196,7 @@ export function DashboardView({
                               ? "bg-zinc-50 border-zinc-200 text-zinc-500"
                               : activeSupportTicket.status === "active"
                               ? "bg-emerald-50 border-emerald-100 text-emerald-600 animate-pulse"
-                              : "bg-amber-50 border-amber-100 text-amber-600"
+                              : "bg-[#FAF0DD] border-[#e3d5ba] text-[#9a7b4f]"
                           }`}>
                             {activeSupportTicket.status}
                           </span>
@@ -963,7 +1205,7 @@ export function DashboardView({
 
                       {/* Queue Status / Live Triage */}
                       {activeSupportTicket.status !== "resolved" && (
-                        <div className="p-3 border-b border-[#ebdcc9]/30 bg-amber-50/50 flex flex-col gap-2">
+                        <div className="p-3 border-b border-[#ebdcc9]/30 bg-[#FAF0DD]/50 flex flex-col gap-2">
                           <div className="flex items-center justify-between text-xs font-semibold text-amber-800">
                             <span>Connecting to Support Queue...</span>
                             <span>Queue Position: #{activeSupportTicket.queuePosition || 1}</span>
@@ -974,15 +1216,15 @@ export function DashboardView({
                           </div>
                           {/* Pulsing connection bar */}
                           <div className="w-full bg-[#FAF6EE] h-1.5 rounded-full overflow-hidden mt-1 border border-[#ebdcc9]/20">
-                            <div className="bg-amber-500 h-full rounded-full animate-pulse" style={{ width: activeSupportTicket.assignedAgentId ? "100%" : "35%" }} />
+                            <div className="bg-[#9a7b4f] h-full rounded-full animate-pulse" style={{ width: activeSupportTicket.assignedAgentId ? "100%" : "35%" }} />
                           </div>
                         </div>
                       )}
 
                       {/* Messages Area */}
-                      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#FAF6EE]/15">
-                        <div className="rounded-xl p-3 bg-[#FAF6EE]/50 border border-[#ebdcc9]/30 text-xs text-[#6b6760] leading-relaxed">
-                          <span className="font-bold text-[#1a1917] block mb-1">Your Submission Summary:</span>
+                      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-zinc-950 text-white">
+                        <div className="rounded-xl p-3 bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 leading-relaxed">
+                          <span className="font-bold text-white block mb-1">Your Submission Summary:</span>
                           {activeSupportTicket.description}
                         </div>
 
@@ -992,18 +1234,25 @@ export function DashboardView({
                           return (
                             <div
                               key={msg.id}
-                              className={`flex flex-col max-w-[80%] rounded-2xl p-3 text-xs leading-relaxed ${
-                                isMe
-                                  ? "ml-auto bg-[#1a1917] text-white"
-                                  : isAI
-                                  ? "bg-amber-50/80 border border-amber-200 text-amber-800"
-                                  : "bg-white border border-[#ebdcc9] text-[#1a1917]"
+                              className={`flex gap-2.5 max-w-[80%] items-start ${
+                                isMe ? "ml-auto" : "mr-auto"
                               }`}
                             >
-                              <span className="font-bold block mb-1">
-                                {isAI ? "AI Assistant" : msg.senderName}
-                              </span>
-                              <span>{msg.content}</span>
+                              {isAI && <ChatbotIcon className="size-6 mt-0.5" />}
+                              <div
+                                className={`flex flex-col rounded-2xl p-3 text-xs leading-relaxed ${
+                                  isMe
+                                    ? "bg-zinc-200 text-zinc-900 border border-zinc-300"
+                                    : isAI
+                                    ? "bg-white text-zinc-900 border border-zinc-200 shadow-[0_0_12px_rgba(255,255,255,0.15)]"
+                                    : "bg-white border border-zinc-200 text-zinc-900"
+                                }`}
+                              >
+                                <span className="font-bold block mb-1 text-[10px] text-zinc-400">
+                                  {isAI ? "Integrity Assistant" : msg.senderName}
+                                </span>
+                                <span className="font-medium text-zinc-900">{msg.content}</span>
+                              </div>
                             </div>
                           );
                         })}
@@ -1132,7 +1381,7 @@ export function DashboardView({
                                 ? "bg-zinc-50 border-zinc-200 text-zinc-500"
                                 : t.status === "active"
                                 ? "bg-emerald-50 border-emerald-100 text-emerald-600 animate-pulse"
-                                : "bg-amber-50 border-amber-100 text-amber-600"
+                                : "bg-[#FAF0DD] border-[#e3d5ba] text-[#9a7b4f]"
                             }`}>
                               {t.status}
                             </span>
@@ -1154,6 +1403,12 @@ export function DashboardView({
                 </div>
               </div>
             </div>
+          ) : activeTab === "Plagiarism Analysis" ? (
+            <PlagiarismAnalysis user={user} />
+          ) : activeTab === "Messages" ? (
+            <StudentMessagingView />
+          ) : activeTab === "Integrity Reports" ? (
+            <IntegrityReports user={user} dbAssessments={dbAssessments} />
           ) : (
             <div className="bg-white border border-[#ebdcc9] rounded-2xl p-10 text-center text-sm text-[#8e8a80] shadow-sm">
               <span className="text-lg font-bold block mb-2">{activeTab}</span>

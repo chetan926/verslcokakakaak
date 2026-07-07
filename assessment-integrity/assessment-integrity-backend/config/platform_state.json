@@ -17,704 +17,704 @@
   },
   "selfHealingLogs": [
     {
-      "id": "sh-yjhnx66",
-      "timestamp": "2026-07-03T15:44:08.960Z",
+      "id": "sh-oempkzi",
+      "timestamp": "2026-07-05T03:55:47.165Z",
+      "component": "Ollama Local LLM Agent",
+      "action": "Local API ping timed out. Restarted local background instance.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-o8kts40",
+      "timestamp": "2026-07-05T03:54:47.027Z",
       "component": "WebSocket Proctoring Stream",
       "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
       "status": "HEALED"
     },
     {
-      "id": "sh-6pwujhm",
-      "timestamp": "2026-07-03T15:39:38.893Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-i13hs16",
-      "timestamp": "2026-07-03T15:33:08.792Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-qrcl61h",
-      "timestamp": "2026-07-03T15:31:38.773Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-piqcwdy",
-      "timestamp": "2026-07-03T15:31:08.765Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-99ro4l4",
-      "timestamp": "2026-07-03T15:26:38.680Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-l0f9341",
-      "timestamp": "2026-07-03T15:23:38.638Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-s00mjjg",
-      "timestamp": "2026-07-03T15:13:08.464Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-tli7ml6",
-      "timestamp": "2026-07-03T15:09:38.399Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-coptx9b",
-      "timestamp": "2026-07-03T14:55:38.177Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-s33nddu",
-      "timestamp": "2026-07-03T14:47:38.053Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-v9qb0qw",
-      "timestamp": "2026-07-03T14:40:57.580Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-xji6523",
-      "timestamp": "2026-07-03T14:40:27.571Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-8b1pt1n",
-      "timestamp": "2026-07-03T14:28:28.781Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-lrwxbr5",
-      "timestamp": "2026-07-03T14:17:58.595Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-4gs6jip",
-      "timestamp": "2026-07-03T14:16:58.580Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-v8d5frb",
-      "timestamp": "2026-07-03T14:09:28.445Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-5vsy3mf",
-      "timestamp": "2026-07-03T14:04:58.359Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-qc6in2i",
-      "timestamp": "2026-07-03T14:04:28.358Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-92i331q",
-      "timestamp": "2026-07-03T14:02:58.339Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-en1iwou",
-      "timestamp": "2026-07-03T13:58:58.285Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-7lw7wxs",
-      "timestamp": "2026-07-03T13:56:28.275Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-nyek5pt",
-      "timestamp": "2026-07-03T13:49:28.164Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-wbmz7iy",
-      "timestamp": "2026-07-03T13:47:28.140Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-wiyzycz",
-      "timestamp": "2026-07-03T13:45:00.675Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-hj49juw",
-      "timestamp": "2026-07-03T13:43:50.560Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-y3lnvs8",
-      "timestamp": "2026-07-03T13:38:16.882Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-rf6txkb",
-      "timestamp": "2026-07-03T13:37:03.095Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-898u0r5",
-      "timestamp": "2026-07-03T13:34:03.060Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-pfy2hfa",
-      "timestamp": "2026-07-03T13:33:03.047Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-l6vdi4b",
-      "timestamp": "2026-07-03T13:31:33.021Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ott0y65",
-      "timestamp": "2026-07-03T13:27:02.905Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-wop4qa8",
-      "timestamp": "2026-07-03T13:25:40.994Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-ulqr57h",
-      "timestamp": "2026-07-03T13:24:54.920Z",
-      "component": "WAF Security Agent Manager",
-      "action": "WAF Security Agent toggled to DISABLED (monitoring stopped) by admin (neelampallicharanbalaji14@gmail.com)",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-egrlulf",
-      "timestamp": "2026-07-03T13:24:38.557Z",
-      "component": "WAF Security Agent Manager",
-      "action": "WAF Security Agent toggled to ENABLED (monitoring started) by admin (neelampallicharanbalaji14@gmail.com)",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-5ridqx8",
-      "timestamp": "2026-07-03T13:23:57.638Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-tg0vnoo",
-      "timestamp": "2026-07-03T13:20:14.628Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-vyqyqiw",
-      "timestamp": "2026-07-03T13:19:23.796Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Manual self-healing maintenance cycle forced by administrator (neelampallicharanbalaji14@gmail.com).",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-dd8hzlb",
-      "timestamp": "2026-07-03T13:19:13.401Z",
-      "component": "WAF Security Agent Manager",
-      "action": "WAF Security Agent toggled to DISABLED (monitoring stopped) by admin (neelampallicharanbalaji14@gmail.com)",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-gv7vhrf",
-      "timestamp": "2026-07-03T13:17:44.568Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-r7uoy41",
-      "timestamp": "2026-07-03T13:15:33.597Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-uwbaorj",
-      "timestamp": "2026-07-03T13:04:33.447Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-kdntch9",
-      "timestamp": "2026-07-03T13:03:33.439Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-nd4e9du",
-      "timestamp": "2026-07-03T12:57:33.342Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-5lnsps2",
-      "timestamp": "2026-07-03T12:45:28.015Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-yws8unn",
-      "timestamp": "2026-07-03T12:37:34.032Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-6xnsrgu",
-      "timestamp": "2026-07-03T12:31:03.912Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-vv90k54",
-      "timestamp": "2026-07-03T12:29:51.914Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-8gss4i3",
-      "timestamp": "2026-07-03T12:20:17.683Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-6s4c3b3",
-      "timestamp": "2026-07-03T12:18:17.641Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ofpawas",
-      "timestamp": "2026-07-03T12:15:17.607Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-n1va6eq",
-      "timestamp": "2026-07-03T12:12:47.572Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-u115ll2",
-      "timestamp": "2026-07-03T12:09:17.549Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-38l9d2c",
-      "timestamp": "2026-07-03T12:06:47.518Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-1ryjlna",
-      "timestamp": "2026-07-03T12:01:47.442Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-1r2qgzk",
-      "timestamp": "2026-07-03T11:59:17.406Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-9ekyoel",
-      "timestamp": "2026-07-03T11:58:47.393Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-hrzc20r",
-      "timestamp": "2026-07-03T11:56:47.347Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-2w120p1",
-      "timestamp": "2026-07-03T11:46:47.187Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-wzbtgz0",
-      "timestamp": "2026-07-03T11:36:01.824Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-xxrejwk",
-      "timestamp": "2026-07-03T11:34:31.799Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ad0e25i",
-      "timestamp": "2026-07-03T11:31:31.734Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-fwgzlv3",
-      "timestamp": "2026-07-03T11:29:01.680Z",
-      "component": "Self-Healing Orchestrator",
-      "action": "Self-Healing background service successfully initialized.",
-      "status": "MONITOR"
-    },
-    {
-      "id": "sh-vfgw56j",
-      "timestamp": "2026-07-03T11:24:11.877Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-g4nnvw8",
-      "timestamp": "2026-07-03T11:23:41.871Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-cq0vcre",
-      "timestamp": "2026-07-03T11:20:41.835Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-7q7vqi6",
-      "timestamp": "2026-07-03T11:14:41.733Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-qz8iezi",
-      "timestamp": "2026-07-03T11:12:41.695Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-8jyj3mh",
-      "timestamp": "2026-07-03T11:10:11.677Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-s619o6y",
-      "timestamp": "2026-07-03T11:07:41.626Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-9haeyz0",
-      "timestamp": "2026-07-03T11:06:11.611Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-gzw0ww4",
-      "timestamp": "2026-07-03T10:55:11.439Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-fuk430k",
-      "timestamp": "2026-07-03T10:54:41.428Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-yiyr8eh",
-      "timestamp": "2026-07-03T10:42:27.192Z",
+      "id": "sh-3f3vyvs",
+      "timestamp": "2026-07-05T03:54:44.061Z",
       "component": "System Settings",
       "action": "Maintenance Mode toggled to DISABLED by admin (neelampallicharanbalaji14@gmail.com)",
       "status": "MONITOR"
     },
     {
-      "id": "sh-qv9u50b",
-      "timestamp": "2026-07-03T10:42:21.928Z",
+      "id": "sh-pzn5k9w",
+      "timestamp": "2026-07-05T03:53:50.725Z",
       "component": "System Settings",
       "action": "Maintenance Mode toggled to ENABLED by admin (neelampallicharanbalaji14@gmail.com)",
       "status": "MONITOR"
     },
     {
-      "id": "sh-v9oymiw",
-      "timestamp": "2026-07-03T10:39:41.234Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-2tn79aa",
-      "timestamp": "2026-07-03T10:39:11.221Z",
+      "id": "sh-y017elk",
+      "timestamp": "2026-07-05T03:51:46.934Z",
       "component": "Ollama Local LLM Agent",
       "action": "Local API ping timed out. Restarted local background instance.",
       "status": "HEALED"
     },
     {
-      "id": "sh-w8w600x",
-      "timestamp": "2026-07-03T10:34:11.148Z",
+      "id": "sh-yr3nnj8",
+      "timestamp": "2026-07-05T03:47:16.823Z",
       "component": "WebSocket Proctoring Stream",
       "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
       "status": "HEALED"
     },
     {
-      "id": "sh-rdrmc9g",
-      "timestamp": "2026-07-03T10:25:41.034Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-tmbhinj",
-      "timestamp": "2026-07-03T10:24:41.013Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-wy0iyxy",
-      "timestamp": "2026-07-03T10:20:10.933Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-5iwijil",
-      "timestamp": "2026-07-03T10:15:10.834Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-m7793df",
-      "timestamp": "2026-07-03T10:10:10.762Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-dymzpqf",
-      "timestamp": "2026-07-03T10:09:40.749Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ldwccui",
-      "timestamp": "2026-07-03T10:04:40.671Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-sthlosv",
-      "timestamp": "2026-07-03T10:01:40.625Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-wp7738a",
-      "timestamp": "2026-07-03T09:58:10.567Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-3oezhec",
-      "timestamp": "2026-07-03T09:53:10.485Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ol2exuu",
-      "timestamp": "2026-07-03T09:48:10.430Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-fvv3klz",
-      "timestamp": "2026-07-03T09:44:10.310Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ukr45si",
-      "timestamp": "2026-07-03T09:41:40.275Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-9se0ncn",
-      "timestamp": "2026-07-03T09:37:27.797Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ko3kpci",
-      "timestamp": "2026-07-03T09:30:57.675Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-0hq0v3k",
-      "timestamp": "2026-07-03T09:27:57.612Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-fsmxq2b",
-      "timestamp": "2026-07-03T09:26:57.598Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-ufni2dc",
-      "timestamp": "2026-07-03T09:25:57.588Z",
-      "component": "WebSocket Proctoring Stream",
-      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-mnvv6a0",
-      "timestamp": "2026-07-03T09:20:27.501Z",
-      "component": "Ollama Local LLM Agent",
-      "action": "Local API ping timed out. Restarted local background instance.",
-      "status": "HEALED"
-    },
-    {
-      "id": "sh-c2z92iw",
-      "timestamp": "2026-07-03T09:16:57.469Z",
+      "id": "sh-lsxrcct",
+      "timestamp": "2026-07-05T03:43:16.215Z",
       "component": "Self-Healing Orchestrator",
       "action": "Self-Healing background service successfully initialized.",
       "status": "MONITOR"
     },
     {
-      "id": "sh-ikl0w0x",
-      "timestamp": "2026-07-03T09:15:42.138Z",
+      "id": "sh-9n8t5z4",
+      "timestamp": "2026-07-04T14:01:47.628Z",
+      "component": "WebSocket Proctoring Stream",
+      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-iwqeqnv",
+      "timestamp": "2026-07-04T14:00:47.610Z",
       "component": "Ollama Local LLM Agent",
       "action": "Local API ping timed out. Restarted local background instance.",
       "status": "HEALED"
     },
     {
-      "id": "sh-57ul065",
-      "timestamp": "2026-07-03T09:14:12.127Z",
+      "id": "sh-eu7pg9s",
+      "timestamp": "2026-07-04T14:00:17.591Z",
       "component": "Self-Healing Orchestrator",
       "action": "Self-Healing background service successfully initialized.",
       "status": "MONITOR"
+    },
+    {
+      "id": "sh-u8pknln",
+      "timestamp": "2026-07-04T13:58:34.601Z",
+      "component": "Self-Healing Orchestrator",
+      "action": "Self-Healing background service successfully initialized.",
+      "status": "MONITOR"
+    },
+    {
+      "id": "sh-8dduhqn",
+      "timestamp": "2026-07-04T13:57:47.139Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-yigcpht",
+      "timestamp": "2026-07-04T13:57:47.138Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-21hm8ba",
+      "timestamp": "2026-07-04T13:57:17.133Z",
+      "component": "WebSocket Proctoring Stream",
+      "action": "Detected 3 orphan streams. Auto-cleaned socket connection leaks.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-3ouxu2b",
+      "timestamp": "2026-07-04T13:57:17.132Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-uvh99nm",
+      "timestamp": "2026-07-04T13:57:17.131Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-tmyktms",
+      "timestamp": "2026-07-04T13:56:47.074Z",
+      "component": "Self-Healing Orchestrator",
+      "action": "Self-Healing background service successfully initialized.",
+      "status": "MONITOR"
+    },
+    {
+      "id": "sh-mbshbmc",
+      "timestamp": "2026-07-04T13:55:34.310Z",
+      "component": "Ollama Local LLM Agent",
+      "action": "Local API ping timed out. Restarted local background instance.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-f6vnlmf",
+      "timestamp": "2026-07-04T13:55:34.310Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-3u4ozm2",
+      "timestamp": "2026-07-04T13:55:34.309Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-h3h32o2",
+      "timestamp": "2026-07-04T13:55:04.302Z",
+      "component": "Ollama Local LLM Agent",
+      "action": "Local API ping timed out. Restarted local background instance.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-f4ieqy3",
+      "timestamp": "2026-07-04T13:55:04.302Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-c6jb1iy",
+      "timestamp": "2026-07-04T13:55:04.301Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-eyjn56j",
+      "timestamp": "2026-07-04T13:54:34.294Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-y7dpo1y",
+      "timestamp": "2026-07-04T13:54:34.293Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-cr7fvym",
+      "timestamp": "2026-07-04T13:54:04.243Z",
+      "component": "Self-Healing Orchestrator",
+      "action": "Self-Healing background service successfully initialized.",
+      "status": "MONITOR"
+    },
+    {
+      "id": "sh-on5m0wv",
+      "timestamp": "2026-07-04T13:49:59.642Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-20mpom9",
+      "timestamp": "2026-07-04T13:49:59.641Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-0akvocp",
+      "timestamp": "2026-07-04T13:49:29.626Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-e9py6kp",
+      "timestamp": "2026-07-04T13:49:29.625Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-9gpcwit",
+      "timestamp": "2026-07-04T13:48:59.629Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-uwpmccq",
+      "timestamp": "2026-07-04T13:48:59.628Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-dkk59jx",
+      "timestamp": "2026-07-04T13:48:29.643Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-l9aza14",
+      "timestamp": "2026-07-04T13:48:29.642Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-y910lsz",
+      "timestamp": "2026-07-04T13:47:59.623Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-e2pyo00",
+      "timestamp": "2026-07-04T13:47:59.621Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-btiuodg",
+      "timestamp": "2026-07-04T13:47:29.610Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-umiaepm",
+      "timestamp": "2026-07-04T13:47:29.608Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-0c7jnmh",
+      "timestamp": "2026-07-04T13:46:59.601Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-zuwm8sn",
+      "timestamp": "2026-07-04T13:46:59.600Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-h7eex9c",
+      "timestamp": "2026-07-04T13:46:29.607Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-o73g7rp",
+      "timestamp": "2026-07-04T13:46:29.605Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-bro5luy",
+      "timestamp": "2026-07-04T13:45:59.606Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-4oasjf2",
+      "timestamp": "2026-07-04T13:45:59.605Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-ej27wvg",
+      "timestamp": "2026-07-04T13:45:29.589Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-qoyis5m",
+      "timestamp": "2026-07-04T13:45:29.587Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-b0bk8pr",
+      "timestamp": "2026-07-04T13:44:59.580Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-5p2azwp",
+      "timestamp": "2026-07-04T13:44:59.579Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-tzfie3h",
+      "timestamp": "2026-07-04T13:44:29.578Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-5096ne9",
+      "timestamp": "2026-07-04T13:44:29.576Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-0o8jpw0",
+      "timestamp": "2026-07-04T13:43:59.577Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-pul61az",
+      "timestamp": "2026-07-04T13:43:59.575Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-oqtbr4g",
+      "timestamp": "2026-07-04T13:43:29.569Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-69aztue",
+      "timestamp": "2026-07-04T13:43:29.568Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-s0d7suh",
+      "timestamp": "2026-07-04T13:42:59.569Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-pmlswez",
+      "timestamp": "2026-07-04T13:42:59.567Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-g8cefkv",
+      "timestamp": "2026-07-04T13:42:29.557Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-j12govv",
+      "timestamp": "2026-07-04T13:42:29.556Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-lyc6jpw",
+      "timestamp": "2026-07-04T13:41:59.554Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-cn9smfl",
+      "timestamp": "2026-07-04T13:41:59.552Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-d6eybcs",
+      "timestamp": "2026-07-04T13:41:29.533Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-r4stpnv",
+      "timestamp": "2026-07-04T13:41:29.532Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-3jvoptq",
+      "timestamp": "2026-07-04T13:40:59.550Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-2vte6lv",
+      "timestamp": "2026-07-04T13:40:59.548Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-rrbz8y1",
+      "timestamp": "2026-07-04T13:40:29.708Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-y2c2poq",
+      "timestamp": "2026-07-04T13:40:29.703Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-awb7dpv",
+      "timestamp": "2026-07-04T13:39:59.521Z",
+      "component": "Ollama Local LLM Agent",
+      "action": "Local API ping timed out. Restarted local background instance.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-xhtt8nh",
+      "timestamp": "2026-07-04T13:39:59.519Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-im9d8ab",
+      "timestamp": "2026-07-04T13:39:59.518Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-nm0oifo",
+      "timestamp": "2026-07-04T13:39:29.513Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-ddgu3zg",
+      "timestamp": "2026-07-04T13:39:29.512Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-3ml7x6t",
+      "timestamp": "2026-07-04T13:39:00.163Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-q17s32y",
+      "timestamp": "2026-07-04T13:39:00.161Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-ko1nj05",
+      "timestamp": "2026-07-04T13:38:29.438Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-33ggrh9",
+      "timestamp": "2026-07-04T13:38:29.437Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-5ohvljz",
+      "timestamp": "2026-07-04T13:37:59.431Z",
+      "component": "Ollama Local LLM Agent",
+      "action": "Local API ping timed out. Restarted local background instance.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-9w1leo0",
+      "timestamp": "2026-07-04T13:37:59.430Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-awtqpdw",
+      "timestamp": "2026-07-04T13:37:59.429Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-2b3w9qa",
+      "timestamp": "2026-07-04T13:37:29.748Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-9rkh7wo",
+      "timestamp": "2026-07-04T13:37:29.742Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-h8r2be0",
+      "timestamp": "2026-07-04T13:36:59.403Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-rnozlcv",
+      "timestamp": "2026-07-04T13:36:59.402Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-0mugtr6",
+      "timestamp": "2026-07-04T13:36:29.413Z",
+      "component": "Ollama Local LLM Agent",
+      "action": "Local API ping timed out. Restarted local background instance.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-5lft8at",
+      "timestamp": "2026-07-04T13:36:29.413Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-xqgfjqv",
+      "timestamp": "2026-07-04T13:36:29.412Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-gqp56kx",
+      "timestamp": "2026-07-04T13:36:00.831Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-nkgr9pw",
+      "timestamp": "2026-07-04T13:36:00.830Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-b3eunjq",
+      "timestamp": "2026-07-04T13:35:32.262Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-7nx0p69",
+      "timestamp": "2026-07-04T13:35:32.212Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-qv7zuix",
+      "timestamp": "2026-07-04T13:34:59.888Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-shoe658",
+      "timestamp": "2026-07-04T13:34:59.856Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-4254wew",
+      "timestamp": "2026-07-04T13:34:29.384Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-0fpgbng",
+      "timestamp": "2026-07-04T13:34:29.382Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-7qykn7y",
+      "timestamp": "2026-07-04T13:33:59.339Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-flrdcr9",
+      "timestamp": "2026-07-04T13:33:59.338Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-96rkswf",
+      "timestamp": "2026-07-04T13:33:30.457Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-mnjlvfv",
+      "timestamp": "2026-07-04T13:33:30.442Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-0xp5zfz",
+      "timestamp": "2026-07-04T13:32:59.315Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
+    },
+    {
+      "id": "sh-a5x3sf9",
+      "timestamp": "2026-07-04T13:32:59.313Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Connection pool was drop-disconnected. Executing auto-reconnect strategy...",
+      "status": "REPAIRING"
+    },
+    {
+      "id": "sh-7g7wvb8",
+      "timestamp": "2026-07-04T13:32:29.313Z",
+      "component": "PostgreSQL Connection Pool",
+      "action": "Database connection pool successfully re-established.",
+      "status": "HEALED"
     }
   ]
 }

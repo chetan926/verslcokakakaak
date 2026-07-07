@@ -243,13 +243,13 @@ export async function analyzeDocumentPlagiarism(
 				manualReview = !!parsed.manualReview;
 			}
 		}
-	} catch (err) {
+	} catch (_err) {
 		console.log(
 			`[Plagiarism] AI explanation generation failed or timed out. Falling back to deterministic description.`,
 		);
 	}
 
-	const processingTime = ((Date.now() - startTime) / 1000).toFixed(1) + "s";
+	const processingTime = `${((Date.now() - startTime) / 1000).toFixed(1)}s`;
 	console.log(
 		`[Plagiarism] Plagiarism analysis complete in ${processingTime}. Overall Similarity: ${overallSimPercent}%`,
 	);

@@ -2,30 +2,29 @@ import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express, { type Express } from "express";
 import { adminRouter } from "./admin/routes/admin-routes";
-import { env } from "./config/env";
 import { getPlatformState } from "./admin/services/platform-state";
+import { env } from "./config/env";
+import { prisma } from "./database";
 import { registerSwaggerDocs } from "./docs/swagger";
-
-import { authenticationRouter } from "./features/authentication/routes/authentication-routes";
+import { answerSimilarityRouter } from "./features/answer-similarity/routes/answer-similarity-routes";
 import { assessmentRouter } from "./features/assessments/routes/assessment-routes";
-import { supportRouter } from "./features/support/routes/support-routes";
+import { authenticationRouter } from "./features/authentication/routes/authentication-routes";
+import { chatRouter } from "./features/chat/routes/chat-routes";
 import { healthRouter } from "./features/health/routes/health-routes";
 import { notificationRouter } from "./features/notifications/routes/notification-routes";
-import { profileRouter } from "./features/profile/routes/profile-routes";
-import { proctoringRouter } from "./features/proctoring/routes/proctoring-routes";
-import { textExtractionRouter } from "./features/text-extraction/routes/text-extraction-routes";
-import { answerSimilarityRouter } from "./features/answer-similarity/routes/answer-similarity-routes";
 import { plagiarismRouter } from "./features/plagiarism/routes/plagiarism-routes";
-import { chatRouter } from "./features/chat/routes/chat-routes";
+import { proctoringRouter } from "./features/proctoring/routes/proctoring-routes";
+import { profileRouter } from "./features/profile/routes/profile-routes";
+import { supportRouter } from "./features/support/routes/support-routes";
+import { textExtractionRouter } from "./features/text-extraction/routes/text-extraction-routes";
 import { errorHandler } from "./middleware/error-handler";
 import { notFound } from "./middleware/not-found";
 import { auth } from "./providers/auth";
-import { prisma } from "./database";
 import { requestContextStore } from "./utils/request-context";
 
 const app: Express = express();
 
-app.use((req, res, next) => {
+app.use((req, _res, next) => {
 	requestContextStore.run({ url: req.url, method: req.method }, () => {
 		next();
 	});
@@ -78,7 +77,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Custom Interceptor for Password Reset
-app.post("/api/auth/reset-password", async (req, res, next) => {
+app.post("/api/auth/reset-password", async (req, res, _next) => {
 	try {
 		const token = req.headers.authorization?.replace("Bearer ", "") || (req.body.token as string);
 		const { newPassword } = req.body;
@@ -128,7 +127,7 @@ app.post("/api/auth/reset-password", async (req, res, next) => {
 			where: { userId: user.id, providerId: "credential" },
 		});
 
-		if (account && account.password) {
+		if (account?.password) {
 			// Check if new password is same as current password
 			const { verifyPassword } = await import("better-auth/crypto");
 			const isSameAsCurrent = await verifyPassword({
@@ -155,7 +154,8 @@ app.post("/api/auth/reset-password", async (req, res, next) => {
 				});
 				if (isMatch) {
 					return res.status(400).json({
-						message: "❌ You cannot reuse any of your last 10 passwords. Please choose a different password.",
+						message:
+							"❌ You cannot reuse any of your last 10 passwords. Please choose a different password.",
 					});
 				}
 			}
@@ -228,7 +228,8 @@ app.post("/api/auth/reset-password", async (req, res, next) => {
 			data: {
 				userId: user.id,
 				title: "Password Reset Successfully",
-				description: "Your password has been reset successfully. If you did not perform this action, please contact the administrator immediately.",
+				description:
+					"Your password has been reset successfully. If you did not perform this action, please contact the administrator immediately.",
 				type: "system",
 				priority: "high",
 				senderName: "Security Control",
@@ -259,13 +260,16 @@ app.get("/api/auth/session", async (req, res) => {
 // Better Auth routes
 app.all("/api/auth/*any", toNodeHandler(auth));
 
-
 // Blocker middleware for Maintenance Mode and Emergency Shutdown
 app.use(async (req, res, next) => {
 	try {
-		const { maintenanceMode, emergencyShutdown, studentPortalEnabled, facultyPortalEnabled } = getPlatformState();
+		const { maintenanceMode, emergencyShutdown } =
+			getPlatformState();
 		if (maintenanceMode || emergencyShutdown) {
-			const isPublicRoute = req.url.startsWith("/api/admin") || req.url.startsWith("/api/auth") || req.url.startsWith("/api/health");
+			const isPublicRoute =
+				req.url.startsWith("/api/admin") ||
+				req.url.startsWith("/api/auth") ||
+				req.url.startsWith("/api/health");
 			if (isPublicRoute) {
 				return next();
 			}
@@ -278,11 +282,11 @@ app.use(async (req, res, next) => {
 					const sessionData = await auth.api.getSession({
 						headers: new Headers(req.headers as any),
 					});
-					if (sessionData && sessionData.user) {
+					if (sessionData?.user) {
 						userId = sessionData.user.id;
 						userRole = sessionData.user.role;
 					}
-				} catch (err) {
+				} catch (_err) {
 					// Ignore
 				}
 			}
@@ -295,7 +299,7 @@ app.use(async (req, res, next) => {
 			if (emergencyShutdown) {
 				return res.status(503).json({
 					status: "EMERGENCY_SHUTDOWN",
-					message: "System has been suspended by the administrator for safety and security."
+					message: "System has been suspended by the administrator for safety and security.",
 				});
 			}
 
@@ -303,12 +307,12 @@ app.use(async (req, res, next) => {
 				if (userRole === "faculty") {
 					return res.status(503).json({
 						status: "MAINTENANCE_MODE",
-						message: "Faculty portal is undergoing planned maintenance. Please try again later."
+						message: "Faculty portal is undergoing planned maintenance. Please try again later.",
 					});
 				} else {
 					return res.status(503).json({
 						status: "MAINTENANCE_MODE",
-						message: "Student portal is undergoing planned maintenance. Please try again later."
+						message: "Student portal is undergoing planned maintenance. Please try again later.",
 					});
 				}
 			}
